@@ -41,10 +41,6 @@ export const ABOUT_TEXT: Record<string, string> = trayData.ABOUT_TEXT;
 export const QUIT_TEXT: Record<string, string> = trayData.QUIT_TEXT;
 export const NOTIFICATIONS_TEXT: Record<string, string> = trayData.NOTIFICATIONS_TEXT;
 export const DISCORD_TEXT: Record<string, string> = trayData.DISCORD_TEXT;
-export const LASTFM_CONNECT_TEXT: Record<string, string> = trayData.LASTFM_CONNECT_TEXT;
-export const LASTFM_CONNECTED_TEXT: Record<string, string> = trayData.LASTFM_CONNECTED_TEXT;
-export const LASTFM_CONNECT_FAILED_TEXT: Record<string, string> = trayData.LASTFM_CONNECT_FAILED_TEXT;
-export const LASTFM_DISCONNECT_TEXT: Record<string, string> = trayData.LASTFM_DISCONNECT_TEXT;
 export const START_PAGE_TEXT: Record<string, string> = trayData.START_PAGE_TEXT;
 export const START_PAGE_HOME_TEXT: Record<string, string> = trayData.START_PAGE_HOME_TEXT;
 export const START_PAGE_NEW_TEXT: Record<string, string> = trayData.START_PAGE_NEW_TEXT;
@@ -151,8 +147,6 @@ export interface TrayStrings {
   notifications: string;
   discord: string;
   player: string;
-  lastfmConnect: string;
-  lastfmDisconnect: string;
   startPage: string;
   startPageHome: string;
   startPageNew: string;
@@ -200,8 +194,6 @@ const TRAY_TEXT: Record<keyof TrayStrings, Record<string, string>> = {
   notifications: NOTIFICATIONS_TEXT,
   discord: DISCORD_TEXT,
   player: PLAYER_TEXT,
-  lastfmConnect: LASTFM_CONNECT_TEXT,
-  lastfmDisconnect: LASTFM_DISCONNECT_TEXT,
   startPage: START_PAGE_TEXT,
   startPageHome: START_PAGE_HOME_TEXT,
   startPageNew: START_PAGE_NEW_TEXT,
@@ -263,15 +255,6 @@ export function getTrayStrings(): TrayStrings {
     strings[key] = NAMED_TRAY_KEYS.has(key) ? value.replace('{name}', productName) : value;
   }
   return strings;
-}
-
-export function getLastfmConnectedText(name: string): string {
-  const langs = getSystemLanguages();
-  return getLocalizedString(LASTFM_CONNECTED_TEXT, langs).replace('{name}', name);
-}
-
-export function getLastfmConnectFailedText(): string {
-  return getLocalizedString(LASTFM_CONNECT_FAILED_TEXT, getSystemLanguages());
 }
 
 // Replaced with a JSON label object when assets/navigationBar.js is read in

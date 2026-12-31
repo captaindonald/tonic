@@ -7,12 +7,6 @@ vi.mock('../src/config', () => ({
   setNotificationsEnabled: vi.fn(),
   getDiscordEnabled: () => true,
   setDiscordEnabled: vi.fn(),
-  getLastfmEnabled: vi.fn(() => false),
-  setLastfmEnabled: vi.fn(),
-  getLastfmSessionKey: vi.fn(() => null),
-  getLastfmUsername: vi.fn(() => null),
-  setLastfmSession: vi.fn(),
-  clearLastfmSession: vi.fn(),
   setTheme: vi.fn(),
   getStartPage: () => 'new',
   setStartPage: vi.fn(),
@@ -35,8 +29,6 @@ const mockTrayStrings: TrayStrings = {
   notifications: 'Notifications',
   discord: 'Discord',
   player: 'Player',
-  lastfmConnect: 'Connect to Last.fm…',
-  lastfmDisconnect: 'Disconnect',
   startPage: 'Start Page',
   startPageHome: 'Home',
   startPageNew: 'New',
@@ -90,14 +82,6 @@ vi.mock('../src/i18n', () => ({
   getAboutStrings: () => ({ close: 'Close', versionPrefix: 'Version', copyrightSuffix: 'All rights reserved', licensePrefix: 'License' }),
 }));
 
-vi.mock('../src/integrations/lastfm', () => ({
-  enable: vi.fn(),
-  disable: vi.fn(),
-  startAuth: vi.fn(),
-  disconnect: vi.fn(),
-  isConfigured: vi.fn(() => false),
-}));
-
 vi.mock('../src/visualizer', () => ({
   openVisualizer: vi.fn(),
   setVisualizerStrip: vi.fn(),
@@ -122,13 +106,12 @@ vi.mock('../src/paths', () => ({
 
 import { BrowserWindow, Menu, Tray, nativeImage, nativeTheme } from 'electron';
 import { truncateMenuLabel, sanitizeLinuxLabel, cancelTrayRebuild, createTray, getMenuIcon, updateNowPlayingState, updateTrayTooltip, rebuildTrayMenu, initTrayStateManager, setGetMainWindowCallback, setSwitchServiceCallback } from '../src/tray';
-import { getCloseToTrayEnabled, getVisualizerStripEnabled, getVisualizerStyle, setTheme, getMusicService, setMusicService, getClassicalStartPage, getLastfmEnabled, setLastfmEnabled, getLastfmSessionKey, getLastfmUsername } from '../src/config';
+import { getCloseToTrayEnabled, getVisualizerStripEnabled, getVisualizerStyle, setTheme, getMusicService, setMusicService, getClassicalStartPage } from '../src/config';
 import { downloadArtwork } from '../src/artwork';
 import { openVisualizer, setVisualizerFullWindowStyle, setVisualizerStrip } from '../src/visualizer';
 import { PlaybackState } from '../src/player';
 import type { NowPlayingPayload, PlayerEvents } from '../src/player';
 import { applyTheme, hasCustomCss, hasCustomTheme, resolveTheme } from '../src/theme';
-import { startAuth as startLastfmAuth, disconnect as disconnectLastfm, isConfigured as isLastfmConfigured } from '../src/integrations/lastfm';
 import { FakePlayer } from './mocks/player';
 import { MUSIC_SERVICES, type AnyStartPageId, type ClassicalStartPageId, type MusicServiceId } from '../src/musicService';
 
@@ -145,10 +128,6 @@ function resetTrayMocks(): void {
   vi.mocked(getMusicService).mockReturnValue('music');
   vi.mocked(getClassicalStartPage).mockReturnValue('home');
   vi.mocked(getCloseToTrayEnabled).mockReturnValue(false);
-  vi.mocked(getLastfmEnabled).mockReturnValue(false);
-  vi.mocked(getLastfmSessionKey).mockReturnValue(null);
-  vi.mocked(getLastfmUsername).mockReturnValue(null);
-  vi.mocked(isLastfmConfigured).mockReturnValue(false);
   vi.mocked(resolveTheme).mockReturnValue('apple-music');
   vi.mocked(hasCustomCss).mockReturnValue(false);
   vi.mocked(hasCustomTheme).mockReturnValue(false);
@@ -332,7 +311,6 @@ describe('createTray - menu template inspection', () => {
     // the first ':' keeps the assertion independent of the toggle states.
     it('asserts the full top-level submenu order', () => {
       updateNowPlayingState({ payload: null, artworkPath: null, isPlaying: false, volume: 0 });
-      vi.mocked(isLastfmConfigured).mockReturnValue(true);
       createTray();
       const parents = getLastTemplate()
         .filter((item) => item.submenu !== undefined)
@@ -343,7 +321,6 @@ describe('createTray - menu template inspection', () => {
         'Close to tray',
         'Notifications',
         'Discord',
-        'Last.fm',
         'Style',
         'Visualizer',
         'Zoom',
@@ -720,71 +697,6 @@ describe('createTray - menu template inspection', () => {
       const template = getLastTemplate();
       const styleItem = findItem(template, 'Style');
       expect(styleItem!.label).toBe('Style: Rosé Pine');
-    });
-  });
-
-  describe('Last.fm submenu', () => {
-    beforeEach(() => {
-      vi.mocked(isLastfmConfigured).mockReturnValue(true);
-      vi.mocked(startLastfmAuth).mockClear();
-      vi.mocked(disconnectLastfm).mockClear();
-      vi.mocked(setLastfmEnabled).mockClear();
-    });
-
-    /** Puts the config mocks in the state left by a completed auth flow. */
-    function linkAccount(username = 'martin'): void {
-      vi.mocked(getLastfmSessionKey).mockReturnValue('session-key');
-      vi.mocked(getLastfmUsername).mockReturnValue(username);
-      vi.mocked(getLastfmEnabled).mockReturnValue(true);
-    }
-
-    function lastfmItem(): Electron.MenuItemConstructorOptions {
-      createTray();
-      const item = findItem(getLastTemplate(), 'Last.fm');
-      expect(item).toBeDefined();
-      return item!;
-    }
-
-    function lastfmSubmenu(): Electron.MenuItemConstructorOptions[] {
-      return lastfmItem().submenu as Electron.MenuItemConstructorOptions[];
-    }
-
-    it('offers a single connect action when no account is linked', () => {
-      expect(lastfmSubmenu().map(item => item.label)).toEqual(['Connect to Last.fm…']);
-    });
-
-    it('starts the auth flow when connect is clicked', () => {
-      const connectItem = lastfmSubmenu()[0];
-      (connectItem.click as Function)();
-      expect(vi.mocked(setLastfmEnabled)).toHaveBeenCalledWith(true);
-      expect(vi.mocked(startLastfmAuth)).toHaveBeenCalled();
-    });
-
-    it('reports the scrobbling state in the parent label when connected', () => {
-      linkAccount();
-      expect(lastfmItem().label).toBe('Last.fm: On');
-    });
-
-    it('names the linked account in a row of its own', () => {
-      linkAccount('wimpy');
-      const account = findItem(lastfmSubmenu(), 'wimpy');
-      expect(account).toBeDefined();
-      expect(account!.label).toBe('✓ wimpy');
-      expect(account!.enabled).toBe(false);
-    });
-
-    it('disconnects the account when the disconnect item is clicked', () => {
-      linkAccount();
-      const disconnectItem = findItem(lastfmSubmenu(), 'Disconnect');
-      expect(disconnectItem).toBeDefined();
-      (disconnectItem!.click as Function)();
-      expect(vi.mocked(disconnectLastfm)).toHaveBeenCalled();
-    });
-
-    it('omits the Last.fm item entirely when no credentials are configured', () => {
-      vi.mocked(isLastfmConfigured).mockReturnValue(false);
-      createTray();
-      expect(findItem(getLastTemplate(), 'Last.fm')).toBeUndefined();
     });
   });
 

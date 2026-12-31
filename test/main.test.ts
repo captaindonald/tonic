@@ -52,7 +52,6 @@ const bootstrap = vi.hoisted(() => {
   const integrations = {
     notifications: vi.fn(),
     discord: vi.fn(),
-    lastfm: vi.fn(),
     mpris: vi.fn(),
     wedgeDetector: vi.fn(),
     trayState: vi.fn(() => vi.fn()),
@@ -197,7 +196,6 @@ vi.mock('../src/musicService', () => ({
 
 vi.mock('../src/integrations/notifications', () => ({ init: bootstrap.integrations.notifications }));
 vi.mock('../src/integrations/discord-presence', () => ({ init: bootstrap.integrations.discord }));
-vi.mock('../src/integrations/lastfm', () => ({ init: bootstrap.integrations.lastfm }));
 vi.mock('../src/integrations/mpris', () => ({ init: bootstrap.integrations.mpris }));
 vi.mock('../src/artwork', () => ({ cleanArtworkCache: vi.fn() }));
 vi.mock('../src/wedgeDetector', () => ({
@@ -287,7 +285,6 @@ describe('main bootstrap', () => {
 
     expect(bootstrap.integrations.notifications).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.discord).toHaveBeenCalledOnce();
-    expect(bootstrap.integrations.lastfm).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.mpris).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.wedgeDetector).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.trayState).toHaveBeenCalledOnce();

@@ -20,7 +20,7 @@ Tonic shows Apple's own web player in its own window and connects it to your des
 - **Eight themes,** or one made from your own colors.
 - **Visualizer:** a strip behind the player bar, or a full window in two styles.
 - **Notifications** with the cover when the song changes.
-- **Last.fm scrobbling and Discord Rich Presence,** both off until you turn them on.
+- **Discord Rich Presence,** off until you turn it on.
 - **Back, Forward, and Reload buttons** in the sidebar, and volume control with the scroll wheel.
 - **32 languages** for Tonic's own texts. It picks yours from the system settings.
 
@@ -79,7 +79,6 @@ Choose **Sign In** and enter your Apple Account's email address or phone number,
 | **Close to tray** | Keeps the music playing when you close the window. A click on the tray icon brings the window back. |
 | **Notifications** | Turns the notifications for new songs on or off |
 | **Discord Rich Presence** | Shows the current song on your [Discord](#discord) profile |
-| **Last.fm** | Connects your [Last.fm](#lastfm) account |
 | **Style** | Changes the [theme](#themes) |
 | **Visualizer** | Turns the strip on or off and opens the [full window](#visualizer) |
 | **Zoom** | Enlarges the page, up to 200% |
@@ -162,26 +161,6 @@ If the picture runs ahead of the sound or behind it, open the full window and pr
 
 The visualizer only reads a copy of the sound. What you hear never passes through it. It needs full songs: the previews that Apple plays while you're signed out can't be read, so it stays still.
 
-## Last.fm
-
-Last.fm needs credentials that belong to whoever builds the app, and this repository contains none. The **Last.fm** menu therefore only appears if you add your own:
-
-1. [Create a Last.fm API account](https://www.last.fm/api/account/create).
-2. Before you build the package, set both values you get there:
-
-   ```bash
-   export SIDRA_LASTFM_API_KEY=your-api-key
-   export SIDRA_LASTFM_API_SECRET=your-shared-secret
-   ```
-
-3. Build and install the package, then choose **Last.fm** → **Connect to Last.fm…** and approve Tonic in your browser.
-
-The build saves the credentials in `assets/lastfm-credentials.json`, so you only have to set them once. Git ignores that file. Keep it that way, because the secret must not become public.
-
-A song counts once you have played half of it, or four minutes of a long one. Songs of 30 seconds or less never count; that is Last.fm's rule. If Last.fm can't be reached, Tonic keeps the last 50 plays and sends them later.
-
-**Disconnect** makes Tonic forget your account. To also withdraw its access, remove it under [Applications](https://www.last.fm/settings/applications) in your Last.fm settings.
-
 ## Discord
 
 With **Discord Rich Presence** on, your Discord profile shows the song, its cover, and a link to it while the Discord app runs on the same computer. The entry disappears after 30 seconds of pause. Discord lists it under the name Sidra, because Tonic uses Sidra's registration there.
@@ -198,7 +177,7 @@ Tonic has no server, no analytics, and no telemetry. [Privacy](docs/PRIVACY.md) 
 
 | Path | Contents |
 |---|---|
-| `~/.config/Tonic/config.json` | [Settings](docs/ARCHITECTURE.md#settings), and your Last.fm login if you connected one |
+| `~/.config/Tonic/config.json` | [Settings](docs/ARCHITECTURE.md#settings) |
 | `~/.config/Tonic/custom-theme.json`, `custom.css` | Your own theme |
 | `~/.config/Tonic/logs/main.log` | Log |
 | `~/.config/Tonic/Partitions/sidra/` | Your Apple Music login and the browser's data |

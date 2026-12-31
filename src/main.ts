@@ -17,7 +17,6 @@ import { buildVisualizerScript, handleVisualizerDelay, joinVisualizerSources, se
 import { getService, allServices, isAllowedNavigationUrl } from './musicService';
 import { init as initNotifications } from './integrations/notifications';
 import { init as initDiscordPresence } from './integrations/discord-presence';
-import { init as initLastfm } from './integrations/lastfm';
 import { init as initMpris } from './integrations/mpris';
 import { cleanArtworkCache } from './artwork';
 import { init as initWedgeDetector, reset as resetWedgeDetector } from './wedgeDetector';
@@ -564,7 +563,6 @@ function setupContentHandlers(win: BrowserWindow, player: Player, markCssReady: 
       runSteps([
         ['notifications', () => initNotifications({ player, getMainWindow: () => win })],
         ['discord', () => initDiscordPresence({ player })],
-        ['lastfm', () => initLastfm({ player, getMainWindow: () => win })],
         ['mpris', () => initMpris({ player, getMainWindow: () => win })],
         ['wedgeDetector', () => initWedgeDetector({ player, getMainWindow: () => win })],
         ['trayState', () => {

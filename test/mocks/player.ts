@@ -20,18 +20,12 @@ export class FakePlayer extends Player {
 
   /**
    * Moves the reported playhead and emits, as position reports from the
-   * renderer do. Both halves matter: the real Player stores the position and
-   * emits it from the same handler, and an integration may only trust the
-   * stored value once it has seen the event.
+   * renderer do: the real Player stores the position and emits it from the same
+   * handler.
    */
   setPositionUs(positionUs: number): void {
     this.snapshot = { ...this.snapshot, positionUs };
     this.emit('playbackTimeDidChange', positionUs);
-  }
-
-  /** Advances the playhead by `ms` of playback. */
-  advancePositionMs(ms: number): void {
-    this.setPositionUs(this.snapshot.positionUs + ms * 1000);
   }
 
   /** Updates the snapshot to match `state` without emitting. */
