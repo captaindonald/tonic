@@ -10,6 +10,8 @@ Tonic split off from [Sidra](https://github.com/wimpysworld/sidra) after version
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
 ### Removed
 
 - **Breaking:** Last.fm. Its menu only appeared in packages built with your own Last.fm API credentials. If you used it, choose **Last.fm** → **Disconnect** before you update, and remove Tonic under [Applications](https://www.last.fm/settings/applications) in your Last.fm settings. Then delete `assets/lastfm-credentials.json`, because Git no longer ignores it.
@@ -80,7 +82,8 @@ The first version of Tonic, based on Sidra 0.4.1.
 
 - Pages scroll more smoothly. The volume control no longer holds up scrolling everywhere else on the page ([#4](https://github.com/captaindonald/tonic/issues/4)).
 
-[Unreleased]: https://github.com/captaindonald/tonic/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/captaindonald/tonic/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/captaindonald/tonic/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/captaindonald/tonic/compare/0.4.3...0.5.0
 [0.4.3]: https://github.com/captaindonald/tonic/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/captaindonald/tonic/compare/0.4.1...0.4.2
