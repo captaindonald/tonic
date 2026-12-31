@@ -47,7 +47,6 @@ function createMusicKit(
 ) {
   const instance = {
     addEventListener: vi.fn((_event: string, _listener: (...args: unknown[]) => void) => {}),
-    currentPlaybackDuration: undefined,
     currentPlaybackTime: 0,
     isPlaying: true,
     nowPlayingItem: undefined,
@@ -79,14 +78,12 @@ function createHarness({
   bridgeMissing = false,
   musicKitOverrides = {},
   musicKitThrowsAtInjection = false,
-  navigatorOverrides,
   repeatInjection = false,
   volumeThrows = false,
 }: {
   bridgeMissing?: boolean;
   musicKitOverrides?: Record<string, unknown>;
   musicKitThrowsAtInjection?: boolean;
-  navigatorOverrides?: Record<string, unknown>;
   repeatInjection?: boolean;
   volumeThrows?: boolean;
 } = {}) {
@@ -102,8 +99,6 @@ function createHarness({
     options: unknown;
   }> = [];
   const musicKitListeners = new Map<string, (...args: unknown[]) => void>();
-  const mediaSession = { setPositionState: vi.fn() };
-  const navigator = navigatorOverrides ?? { mediaSession };
   const musicKit = createMusicKit(musicKitOverrides, volumeThrows);
   musicKit.addEventListener.mockImplementation(
     (event: string, listener: (...args: unknown[]) => void) => {
@@ -115,7 +110,6 @@ function createHarness({
   interface HarnessWindow {
     AMWrapper?: { ipcRenderer: { send: ReturnType<typeof vi.fn> } };
     addEventListener: ReturnType<typeof vi.fn>;
-    navigator: unknown;
     __sidraHookedMk?: unknown;
     __sidra?: Record<string, (...args: unknown[]) => unknown>;
   }
@@ -129,7 +123,6 @@ function createHarness({
       if (event === 'wheel') wheelListeners.push({ listener, options });
       if (event === 'pointerover') pointeroverListeners.push({ listener, options });
     }),
-    navigator,
   };
   if (!bridgeMissing) {
     window.AMWrapper = { ipcRenderer: { send: vi.fn() } };
@@ -137,7 +130,6 @@ function createHarness({
   const context = vm.createContext({
     clearInterval: vi.fn(),
     console,
-    navigator,
     setInterval: vi.fn((callback: () => void, delay: number) => {
       intervals.push({ callback, delay });
       intervalCallbacks.push(callback);
@@ -203,11 +195,9 @@ function createHarness({
       for (const { listener } of pointeroverListeners) listener(event);
       return event;
     },
-    mediaSession,
     messageListeners,
     musicKit,
     musicKitListeners,
-    navigator,
     // Swaps the singleton MusicKit.getInstance() returns, as Apple Music does
     // when it rebuilds the player, and hands back the replacement.
     replaceInstance: () => {
@@ -335,58 +325,9 @@ describe('musicKitHook', () => {
     expect(musicKit.addEventListener.mock.calls.length).toBe(before);
   });
 
-  it('reports explicit media session position state on playback time changes', () => {
-    const { mediaSession, musicKitListeners } = createHarness({
-      musicKitOverrides: {
-        currentPlaybackDuration: 180,
-        currentPlaybackTime: 42,
-      },
-    });
-
-    expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith({
-      duration: 180,
-      playbackRate: 1,
-      position: 42,
-    });
-  });
-
-  it('clears media session position state when the now-playing item becomes null', () => {
-    const { mediaSession, musicKitListeners } = createHarness();
-
-    expect(() => musicKitListeners.get('nowPlayingItemDidChange')?.({ item: null })).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith();
-  });
-
-  it.each([0, undefined])(
-    'clears media session position state when duration is %s',
-    (currentPlaybackDuration) => {
-      const { mediaSession, musicKitListeners } = createHarness({
-        musicKitOverrides: {
-          currentPlaybackDuration,
-          currentPlaybackTime: 42,
-        },
-      });
-
-      expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-      expect(mediaSession.setPositionState).toHaveBeenCalledWith();
-    },
-  );
-
-  it('still forwards playback events over IPC when navigator.mediaSession is unavailable', () => {
-    // Position state is a bonus for OS media controls; the IPC forwarding is
-    // the hook's actual job. A guard that swallowed the whole listener would
-    // leave MPRIS and every integration blind, so assert the sends, not that
-    // the listener merely survived.
+  it('forwards playback events over IPC', () => {
     const { bridgeSend, musicKitListeners } = createHarness({
-      navigatorOverrides: {},
-      musicKitOverrides: {
-        currentPlaybackDuration: 180,
-        currentPlaybackTime: 42,
-      },
+      musicKitOverrides: { currentPlaybackTime: 42 },
     });
 
     musicKitListeners.get('playbackTimeDidChange')?.();
@@ -399,101 +340,6 @@ describe('musicKitHook', () => {
     expect(bridgeSend).toHaveBeenCalledWith(
       'nowPlayingItemDidChange',
       null,
-    );
-  });
-
-  it('still forwards playback events over IPC when setPositionState is missing', () => {
-    // Safari exposes navigator.mediaSession without setPositionState, which is
-    // the arm the object-presence check alone would let through. Both calls sit
-    // in a try/catch, so an unguarded call would not surface as a throw - the
-    // IPC sends are the only observable proof the listeners ran to completion.
-    const { bridgeSend, musicKitListeners } = createHarness({
-      navigatorOverrides: { mediaSession: {} },
-      musicKitOverrides: {
-        currentPlaybackDuration: 180,
-        currentPlaybackTime: 42,
-      },
-    });
-
-    musicKitListeners.get('playbackTimeDidChange')?.();
-    musicKitListeners.get('nowPlayingItemDidChange')?.({ item: null });
-
-    expect(bridgeSend).toHaveBeenCalledWith(
-      'playbackTimeDidChange',
-      42 * 1_000_000,
-    );
-    expect(bridgeSend).toHaveBeenCalledWith(
-      'nowPlayingItemDidChange',
-      null,
-    );
-  });
-
-  it('reports the item duration in seconds when the playback duration is unavailable', () => {
-    const { mediaSession, musicKitListeners } = createHarness({
-      musicKitOverrides: {
-        currentPlaybackDuration: undefined,
-        currentPlaybackTime: 42,
-        nowPlayingItem: { attributes: { durationInMillis: 180_000 } },
-      },
-    });
-
-    expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith({
-      duration: 180,
-      playbackRate: 1,
-      position: 42,
-    });
-  });
-
-  it('prefers the playback duration over the item duration when both are usable', () => {
-    const { mediaSession, musicKitListeners } = createHarness({
-      musicKitOverrides: {
-        currentPlaybackDuration: 180,
-        currentPlaybackTime: 42,
-        nowPlayingItem: { attributes: { durationInMillis: 999_000 } },
-      },
-    });
-
-    expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith({
-      duration: 180,
-      playbackRate: 1,
-      position: 42,
-    });
-  });
-
-  it('clamps a position that runs past the duration', () => {
-    const { mediaSession, musicKitListeners } = createHarness({
-      musicKitOverrides: {
-        currentPlaybackDuration: 180,
-        currentPlaybackTime: 200,
-      },
-    });
-
-    expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith({
-      duration: 180,
-      playbackRate: 1,
-      position: 180,
-    });
-  });
-
-  it('clears media session position state rather than reporting a negative position', () => {
-    const { mediaSession, musicKitListeners } = createHarness({
-      musicKitOverrides: {
-        currentPlaybackDuration: 180,
-        currentPlaybackTime: -5,
-      },
-    });
-
-    expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith();
-    expect(mediaSession.setPositionState).not.toHaveBeenCalledWith(
-      expect.objectContaining({ position: -5 }),
     );
   });
 
@@ -704,19 +550,5 @@ describe('musicKitHook', () => {
 
     expect(wheelListeners).toHaveLength(1);
     expect(pointeroverListeners).toHaveLength(1);
-  });
-
-  it('clears media session position state for a radio stream with no duration', () => {
-    const { mediaSession, musicKitListeners } = createHarness({
-      musicKitOverrides: {
-        currentPlaybackDuration: Number.POSITIVE_INFINITY,
-        currentPlaybackTime: 42,
-        nowPlayingItem: { attributes: {} },
-      },
-    });
-
-    expect(() => musicKitListeners.get('playbackTimeDidChange')?.()).not.toThrow();
-
-    expect(mediaSession.setPositionState).toHaveBeenCalledWith();
   });
 });
