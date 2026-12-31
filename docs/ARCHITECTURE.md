@@ -386,4 +386,4 @@ The tests in `test/` run in Vitest without Electron. `tsconfig.json` covers the 
 | `electron-conf` | Settings file |
 | `electron-log` | Log |
 
-`@xhayper/discord-rpc` brings `undici` and `ws` along. Tonic uses neither, because it reaches Discord through the local socket. `overrides` in `package.json` keeps `undici` on a version without known vulnerabilities.
+`@xhayper/discord-rpc` brings `undici` along. Tonic doesn't use it, because it reaches Discord through the local socket. `overrides` in `package.json` keeps it on a version without known vulnerabilities.
