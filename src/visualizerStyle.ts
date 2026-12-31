@@ -17,11 +17,10 @@ export function isVisualizerStyle(value: unknown): value is VisualizerStyle {
  * picture lands with the sound rather than ahead of it. captureStream() taps
  * the audio before Chromium's output buffer and the PipeWire graph, and a
  * click track measured through that path reached the analyser 46 ms before
- * Chromium's own audible clock, on the virtual surround sink behind
- * EasyEffects. The default takes that lead, adds what lies past the point
- * Chromium can see (EasyEffects' limiter lookahead, the DAC buffer) and takes
- * off the display pipeline, about two frames. The [ and ] keys in the full
- * window view nudge it from there by VISUALIZER_DELAY_STEP_MS.
+ * Chromium's own audible clock. The default takes that lead, adds what lies
+ * past the point Chromium can see (audio effects, the sound card's buffer) and
+ * takes off the display pipeline, about two frames. The [ and ] keys in the
+ * full window view nudge it from there by VISUALIZER_DELAY_STEP_MS.
  */
 export const VISUALIZER_DELAY_DEFAULT_MS = 50;
 export const VISUALIZER_DELAY_MAX_MS = 500;
