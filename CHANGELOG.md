@@ -29,7 +29,7 @@ Tonic gains a visualizer, and from here on supports only Arch Linux and distribu
 
 - **Last session** no longer opens one of Apple's subscription offers instead of the page you were on.
 - Tonic no longer downloads a spelling dictionary from Google on its first start. It never used it.
-- pacman shows a description for the package.
+- pacman shows a description for the package, and names Tonic as its packager instead of Sidra's author, who doesn't build it.
 - `just clear` and `just logs` use Tonic's folders instead of Sidra's. `just clear` now deletes your settings and your Apple Music login, as it says.
 
 ### Security

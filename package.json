@@ -75,6 +75,7 @@
       ],
       "category": "Audio",
       "synopsis": "Apple Music as a desktop app",
+      "maintainer": "Tonic <https://github.com/captaindonald/tonic>",
       "executableName": "tonic",
       "desktop": {
         "entry": {
