@@ -74,6 +74,7 @@
         "pacman"
       ],
       "category": "Audio",
+      "synopsis": "Apple Music as a desktop app",
       "executableName": "tonic",
       "desktop": {
         "entry": {
