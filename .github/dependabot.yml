@@ -21,6 +21,12 @@ updates:
       npm:
         patterns:
           - "*"
+      # One pull request for all security fixes. CI audits everything that ships,
+      # so a fix for one package fails while another advisory is still open.
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: "nix"
     directory: "/"
