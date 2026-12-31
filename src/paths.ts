@@ -44,7 +44,7 @@ export function getProductInfo(): ProductInfo {
 
   const pkg = require(path.join(__dirname, '..', 'package.json')) as PackageJson;
   const author = typeof pkg.author === 'string'
-    ? pkg.author.replace(/\s*<[^>]+>/, '')
+    ? pkg.author.split('<')[0].trim()
     : (pkg.author?.name ?? '');
 
   cachedProductInfo = {
