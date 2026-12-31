@@ -16,6 +16,9 @@ updates:
     ignore:
       - dependency-name: electron
       - dependency-name: electron-builder
+      # These two miss it when Discord is closed, and Tonic freezes at the next song.
+      - dependency-name: "@xhayper/discord-rpc"
+        versions: ["1.5.0", "1.5.1"]
     groups:
       npm:
         patterns:

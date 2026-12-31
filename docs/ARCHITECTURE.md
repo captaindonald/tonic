@@ -235,6 +235,7 @@ Updates are sent one second after the last change. The entry disappears after 30
 - `statusDisplayType: DETAILS` makes Discord's member list show the song. Without it, the list shows the name of the application.
 - Discord rejects texts shorter than 2 or longer than 128 characters, and addresses of pictures longer than 256.
 - Every attempt to connect uses a new `Client`, and the old one loses its listeners before it is destroyed. Reusing one leaves listeners behind, and after one failed attempt it never connects again.
+- The library has to report when Discord is closed. Versions 1.5.0 and 1.5.1 don't, so Tonic never connects again and freezes at the next song. `dependabot.yml` skips both. `test/discordSocket.test.ts` runs the real library against a socket, so CI notices if a later version does the same.
 
 ## Stuck songs
 
