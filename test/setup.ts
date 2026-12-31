@@ -16,7 +16,6 @@ vi.mock('electron', () => ({
     on: vi.fn(),
     emit: vi.fn(),
     quit: vi.fn(),
-    setAppUserModelId: vi.fn(),
     commandLine: { appendSwitch: vi.fn() },
     setDesktopName: vi.fn(),
     userAgentFallback: '',
@@ -42,17 +41,7 @@ vi.mock('electron', () => ({
   nativeImage: {
     createFromPath: vi.fn(() => ({
       isEmpty: () => false,
-      resize: vi.fn(function (this: { isEmpty: () => boolean; toPNG: () => Buffer }) { return this; }),
-      toPNG: vi.fn(() => Buffer.from([])),
-    })),
-    createFromNamedImage: vi.fn(() => ({
-      isEmpty: () => false,
-      resize: vi.fn(function (this: { isEmpty: () => boolean; toPNG: () => Buffer }) { return this; }),
-      toPNG: vi.fn(() => Buffer.from([])),
-    })),
-    createEmpty: vi.fn(() => ({
-      isEmpty: () => true,
-      addRepresentation: vi.fn(),
+      resize: vi.fn(function (this: { isEmpty: () => boolean }) { return this; }),
     })),
   },
   Menu: {
@@ -90,14 +79,6 @@ vi.mock('electron-log/main', () => {
     },
   };
 });
-
-// Mock process.getSystemVersion() - used by tray.ts for macOS version detection.
-// Default returns '15.0.0' (pre-Tahoe). Tests override via vi.spyOn().
-if (!process.getSystemVersion) {
-  (process as unknown as Record<string, unknown>).getSystemVersion = vi.fn(() => '15.0.0');
-} else {
-  vi.spyOn(process, 'getSystemVersion').mockReturnValue('15.0.0');
-}
 
 vi.mock('electron-conf/main', () => {
   const data = new Map<string, unknown>();

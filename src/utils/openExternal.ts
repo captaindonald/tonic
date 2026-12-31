@@ -17,8 +17,8 @@ type ScopedLog = ReturnType<typeof log.scope>;
  * segments are resolved. For an http(s) URL each of those names the same
  * resource.
  *
- * Both refusals are logged. A silent refusal leaves a dead menu item or a
- * notification click that does nothing, with no record of why.
+ * Both refusals are logged. A silent refusal leaves a link that does nothing,
+ * with no record of why.
  */
 export function openExternalUrl(url: string, scopedLog: ScopedLog): void {
   let parsed: URL;

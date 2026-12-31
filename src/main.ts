@@ -6,23 +6,19 @@ import { AUTH_FIX_TOKEN, PASSKEY_CONTAINER_SELECTORS } from './authFrame';
 import { getZoomFactor, getCloseToTrayEnabled, getMusicService } from './config';
 import { getLoadingText, getNavigationStrings, NAV_LABELS_TOKEN } from './i18n';
 import { getAssetPath } from './paths';
-import { Player, IntegrationContext } from './player';
+import { Player } from './player';
 import { buildAppleMusicURL, buildItmsRouteURL, handleStorefrontNavigation, handleLastPageNavigation } from './storefront';
 import { extractItmsUrlFromArgv, type ItmsTarget } from './itms';
 import { initServiceSwitch, routeToMusicService, switchService } from './serviceSwitch';
 import { initThemeCSS, injectThemeCss, setRebuildTrayCallback } from './theme';
-import { createTray, getMenuIcon, initTrayStateManager, rebuildTrayMenu, setApplyZoomCallback, setGetMainWindowCallback, setSwitchServiceCallback } from './tray';
+import { createTray, initTrayStateManager, rebuildTrayMenu, setApplyZoomCallback, setGetMainWindowCallback, setSwitchServiceCallback } from './tray';
 import { initCommandBridge } from './commandBridge';
 import { buildVisualizerScript, handleVisualizerDelay, joinVisualizerSources, setVisualizerTarget } from './visualizer';
-import { showAboutWindow } from './aboutWindow';
-import { checkForUpdates } from './update';
-import { isAutoUpdateSupported, initAutoUpdate } from './autoUpdate';
 import { getService, allServices, isAllowedNavigationUrl } from './musicService';
 import { init as initNotifications } from './integrations/notifications';
 import { init as initDiscordPresence } from './integrations/discord-presence';
 import { init as initLastfm } from './integrations/lastfm';
-import { init as initDock } from './integrations/macos-dock';
-import { init as initWindowsTaskbar } from './integrations/windows-taskbar';
+import { init as initMpris } from './integrations/mpris';
 import { cleanArtworkCache } from './artwork';
 import { init as initWedgeDetector, reset as resetWedgeDetector } from './wedgeDetector';
 import { contentReadyProbeScript } from './contentReady';
@@ -34,7 +30,6 @@ const SPLASH_MIN_DISPLAY_MS = 500;
 const CONTENT_READY_POLL_MS = 100;
 const CONTENT_READY_TIMEOUT_MS = 3500;
 const CSS_READY_TIMEOUT_MS = 10000;
-const UPDATE_CHECK_DELAY_MS = 5000;
 // Sized around the 480x230 lockup in assets/splash.html, plus the spinner and
 // loading text beneath it. Widening the window is what keeps the lockup at its
 // natural aspect; scaling the artwork down to a narrower window squashed it.
@@ -64,32 +59,21 @@ const mainLog = log.scope('main');
 const splashLog = log.scope('splash');
 mainLog.info(`${app.name} ${app.getVersion()}`);
 
-// --- App identity: must be set before app.whenReady() on Windows, or neither
-// desktop notifications nor the GSMTC media identity attach to Sidra ---
-if (process.platform === 'win32') {
-  app.setAppUserModelId('io.github.captaindonald.tonic');
-}
+// --- Chromium switches: must run before app.whenReady() ---
+app.commandLine.appendSwitch('enable-features', 'UseOzonePlatform,WaylandWindowDecorations');
+// MediaSessionService off: Sidra registers its own MPRIS service, and
+// Chromium's would be a second, conflicting registration on the same bus.
+// AudioServiceOutOfProcess off: it moves audio back in-process, which is
+// where SetGlobalAppName can reach PulseAudio at all.
+app.commandLine.appendSwitch('disable-features', 'MediaSessionService,WaylandWpColorManagerV1,AudioServiceOutOfProcess');
+// Set the XDG desktop name so GetXdgAppId() returns 'tonic' and
+// GetPossiblyOverriddenApplicationName() can read Name= from tonic.desktop.
+// Pairs with the AudioServiceOutOfProcess switch above: without both, the
+// PulseAudio stream is labelled "Chromium" and no PULSE_PROP_* override helps.
+app.setDesktopName('tonic.desktop');
+mainLog.info('Chromium switches applied');
 
-// --- Platform switches: must run before app.whenReady() ---
-if (process.platform === 'linux') {
-  app.commandLine.appendSwitch('enable-features', 'UseOzonePlatform,WaylandWindowDecorations');
-  // MediaSessionService off: Sidra registers its own MPRIS service, and
-  // Chromium's would be a second, conflicting registration on the same bus.
-  // AudioServiceOutOfProcess off: it moves audio back in-process, which is
-  // where SetGlobalAppName can reach PulseAudio at all.
-  app.commandLine.appendSwitch('disable-features', 'MediaSessionService,WaylandWpColorManagerV1,AudioServiceOutOfProcess');
-  // Set the XDG desktop name so GetXdgAppId() returns 'tonic' and
-  // GetPossiblyOverriddenApplicationName() can read Name= from tonic.desktop.
-  // Pairs with the AudioServiceOutOfProcess switch above: without both, the
-  // PulseAudio stream is labelled "Chromium" and no PULSE_PROP_* override helps.
-  app.setDesktopName('tonic.desktop');
-  mainLog.info('Linux platform switches applied');
-}
-
-// Ensure Discord IPC socket path resolves correctly on macOS GUI launch
-if (process.platform === 'darwin') process.env.TMPDIR = app.getPath('temp');
-
-// Use a platform-accurate Chrome UA, stripping Electron identifiers that
+// Use the UA Chrome sends on Linux, stripping Electron identifiers that
 // Apple Music detects and blocks. The platform component must be truthful
 // to match Sec-CH-UA-Platform Client Hints sent on every request.
 // The Chrome version is read from process.versions.chrome, so a CastLabs ECS bump
@@ -99,15 +83,7 @@ if (process.platform === 'darwin') process.env.TMPDIR = app.getPath('temp');
 // so this is the form real Chrome sends rather than a truncation of it.
 function chromeUA(): string {
   const version = `${process.versions.chrome.split('.')[0]}.0.0.0`;
-  const webkit = 'AppleWebKit/537.36 (KHTML, like Gecko)';
-  const safari = 'Safari/537.36';
-  if (process.platform === 'darwin') {
-    return `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${webkit} Chrome/${version} ${safari}`;
-  }
-  if (process.platform === 'win32') {
-    return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${webkit} Chrome/${version} ${safari}`;
-  }
-  return `Mozilla/5.0 (X11; Linux x86_64) ${webkit} Chrome/${version} ${safari}`;
+  return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version} Safari/537.36`;
 }
 
 // Set fallback UA before app.whenReady() so any early requests use it
@@ -126,18 +102,14 @@ let win: BrowserWindow | null = null;
 
 // Single-instance lock: forward subsequent launches to the running instance so
 // itms:// URLs from a second invocation are routed instead of opening a new
-// window. macOS uses LSOpenURLSpec (open-url event) and never spawns a second
-// process, so the lock is unnecessary there.
-const gotLock = process.platform === 'darwin' || app.requestSingleInstanceLock();
+// window.
+const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 }
 
-// Capture any itms:// argument from initial launch argv. macOS delivers URLs
-// via the open-url event, not argv, and itms:// is not registered there
-// (Music.app handles it natively).
-let pendingItmsTarget: ItmsTarget | null =
-  process.platform !== 'darwin' ? extractItmsUrlFromArgv(process.argv) : null;
+// Capture any itms:// argument from initial launch argv.
+let pendingItmsTarget: ItmsTarget | null = extractItmsUrlFromArgv(process.argv);
 
 function focusMainWindow(): void {
   if (!win) return;
@@ -219,15 +191,6 @@ function setupApplicationMenu(): void {
       },
     ];
     Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate));
-  } else if (process.platform === 'darwin') {
-    Menu.setApplicationMenu(Menu.buildFromTemplate([{
-      label: app.name,
-      submenu: [
-        { label: `About ${app.name}`, ...(getMenuIcon('about') ? { icon: getMenuIcon('about') } : {}), click: () => showAboutWindow() },
-        { type: 'separator' },
-        { role: 'quit' },
-      ],
-    }]));
   } else {
     Menu.setApplicationMenu(null);
   }
@@ -593,13 +556,7 @@ function setupContentHandlers(win: BrowserWindow, player: Player, markCssReady: 
         ['notifications', () => initNotifications({ player, getMainWindow: () => win })],
         ['discord', () => initDiscordPresence({ player })],
         ['lastfm', () => initLastfm({ player, getMainWindow: () => win })],
-        ['dock', () => initDock({ player, getMainWindow: () => win })],
-        ['windowsTaskbar', () => initWindowsTaskbar({ player, getMainWindow: () => win })],
-        ['mpris', () => {
-          if (process.platform !== 'linux') return;
-          const mpris = require('./integrations/mpris') as { init(ctx: IntegrationContext): void };
-          mpris.init({ player, getMainWindow: () => win });
-        }],
+        ['mpris', () => initMpris({ player, getMainWindow: () => win })],
         ['wedgeDetector', () => initWedgeDetector({ player, getMainWindow: () => win })],
         ['trayState', () => {
           if (!appTray) return;
@@ -612,15 +569,6 @@ function setupContentHandlers(win: BrowserWindow, player: Player, markCssReady: 
       ], (name, e) => mainLog.error(`integration initialisation failed: ${name}:`, e));
 
       markCssReady();
-      setTimeout(() => {
-        if (appTray) {
-          if (isAutoUpdateSupported()) {
-            initAutoUpdate(appTray, rebuildTrayMenu);
-          } else {
-            checkForUpdates(appTray, rebuildTrayMenu);
-          }
-        }
-      }, UPDATE_CHECK_DELAY_MS);
     }
   });
 }
@@ -642,11 +590,8 @@ if (gotLock) {
     const ses = await initSession();
     cleanArtworkCache();
 
-    if (process.platform === 'linux' || process.platform === 'win32') {
-      const ok = app.setAsDefaultProtocolClient('itms');
-      mainLog.info(`itms protocol registration: ${ok ? 'ok' : 'failed'}`);
-    }
-    // macOS open-url intentionally omitted - Music.app handles itms:// natively.
+    const ok = app.setAsDefaultProtocolClient('itms');
+    mainLog.info(`itms protocol registration: ${ok ? 'ok' : 'failed'}`);
 
     const assets = loadAssets();
     const created = createMainWindow(ses);
@@ -701,10 +646,4 @@ if (gotLock) {
 app.on('window-all-closed', () => {
   mainLog.info('all windows closed, quitting');
   app.quit();
-});
-
-// macOS: clicking the dock icon when the window is hidden (close-to-tray)
-// should restore it rather than doing nothing.
-app.on('activate', () => {
-  focusMainWindow();
 });

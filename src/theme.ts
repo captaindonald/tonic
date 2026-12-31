@@ -333,8 +333,8 @@ function initCustomFilesWatcher(win: BrowserWindow): void {
   try {
     fs.mkdirSync(userDataPath, { recursive: true });
     watcher = fs.watch(userDataPath, { persistent: false }, (eventType, filename) => {
-      // macOS may emit a null filename for directory-level change events; treat
-      // it as a change to either file rather than dropping it.
+      // Node may report a change without naming the file; treat it as a change
+      // to either file rather than dropping it.
       const name = filename === null ? null : filename.toString();
       if (name !== null && name !== customCssFilename && name !== customThemeFilename) return;
       themeLog.debug(`custom theme watcher event: ${eventType} ${name ?? '(unknown)'}`);

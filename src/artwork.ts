@@ -12,9 +12,7 @@ const artworkLog = log.scope('artwork');
 
 const ARTWORK_DOWNLOAD_TIMEOUT_MS = 5000;
 const ARTWORK_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const ARTWORK_CACHE_DIR = process.env.SNAP
-  ? path.join(process.env.XDG_RUNTIME_DIR ?? app.getPath('cache'), app.getName().toLowerCase(), 'artwork')
-  : path.join(app.getPath('cache'), app.getName().toLowerCase(), 'artwork');
+const ARTWORK_CACHE_DIR = path.join(app.getPath('cache'), app.getName().toLowerCase(), 'artwork');
 
 function cleanupTmpFile(tmpPath: string): void {
   fsPromises.unlink(tmpPath).catch(() => {});
@@ -53,10 +51,9 @@ const inFlight = new Map<string, Promise<string | null>>();
  *
  * Callers in flight for the same URL share one promise. Notifications, MPRIS and
  * the tray all ask for the same artwork on a track change and all three run at
- * once on Linux, so without this each change costs three fetches, three temp
- * files and three renames onto one destination; on Windows a later rename can
- * fail with EPERM while the tray holds the destination open. The key is the URL,
- * not the cache path, because the URL is what the callers share.
+ * once, so without this each change costs three fetches, three temp files and
+ * three renames onto one destination. The key is the URL, not the cache path,
+ * because the URL is what the callers share.
  */
 export function downloadArtwork(url: string): Promise<string | null> {
   const existing = inFlight.get(url);

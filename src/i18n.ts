@@ -28,13 +28,10 @@ function loadLocaleFile(filename: string): TranslationFile {
 
 // Read synchronously at module load, because the splash screen needs its string
 // before the first window renders and there is no point at which these files are
-// not wanted. The four together are a few kilobytes. The lazy-require rule in
-// AGENTS.md covers platform modules that must never load at all, which is a
-// different problem.
+// not wanted. The three together are a few kilobytes.
 const loadingData = loadLocaleFile('loading.json');
 const trayData = loadLocaleFile('tray.json');
 const aboutData = loadLocaleFile('about.json');
-const updateData = loadLocaleFile('update.json');
 
 // --- Translation records, re-exported so importers name a record, not a file ---
 
@@ -64,7 +61,6 @@ export const PAUSE_TEXT: Record<string, string> = trayData.PAUSE_TEXT;
 export const NEXT_TEXT: Record<string, string> = trayData.NEXT_TEXT;
 export const VOLUME_TEXT: Record<string, string> = trayData.VOLUME_TEXT;
 export const MUTE_TEXT: Record<string, string> = trayData.MUTE_TEXT;
-export const SHARE_TEXT: Record<string, string> = trayData.SHARE_TEXT;
 export const HIDE_WINDOW_TEXT: Record<string, string> = trayData.HIDE_WINDOW_TEXT;
 export const SHOW_WINDOW_TEXT: Record<string, string> = trayData.SHOW_WINDOW_TEXT;
 export const CLOSE_TO_TRAY_TEXT: Record<string, string> = trayData.CLOSE_TO_TRAY_TEXT;
@@ -73,7 +69,6 @@ export const START_PAGE_BROWSE_TEXT: Record<string, string> = trayData.START_PAG
 export const START_PAGE_LIBRARY_TEXT: Record<string, string> = trayData.START_PAGE_LIBRARY_TEXT;
 export const START_PAGE_PLAYLISTS_TEXT: Record<string, string> = trayData.START_PAGE_PLAYLISTS_TEXT;
 export const START_PAGE_SEARCH_TEXT: Record<string, string> = trayData.START_PAGE_SEARCH_TEXT;
-export const NOT_PLAYING_TEXT: Record<string, string> = trayData.NOT_PLAYING_TEXT;
 export const BACK_TEXT: Record<string, string> = trayData.BACK_TEXT;
 export const FORWARD_TEXT: Record<string, string> = trayData.FORWARD_TEXT;
 export const RELOAD_TEXT: Record<string, string> = trayData.RELOAD_TEXT;
@@ -82,12 +77,6 @@ export const VISUALIZER_PLAYER_BAR_TEXT: Record<string, string> = trayData.VISUA
 export const VISUALIZER_FULL_WINDOW_TEXT: Record<string, string> = trayData.VISUALIZER_FULL_WINDOW_TEXT;
 export const VISUALIZER_SPECTRUM_TEXT: Record<string, string> = trayData.VISUALIZER_SPECTRUM_TEXT;
 export const VISUALIZER_RETRO_TEXT: Record<string, string> = trayData.VISUALIZER_RETRO_TEXT;
-
-export const UPDATE_AVAILABLE_TEXT: Record<string, string> = updateData.UPDATE_AVAILABLE_TEXT;
-export const UP_TO_DATE_TEXT: Record<string, string> = updateData.UP_TO_DATE_TEXT;
-export const UPDATE_READY_TEXT: Record<string, string> = updateData.UPDATE_READY_TEXT;
-export const RESTART_NOW_TEXT: Record<string, string> = updateData.RESTART_NOW_TEXT;
-export const LATER_TEXT: Record<string, string> = updateData.LATER_TEXT;
 
 export const CLOSE_TEXT: Record<string, string> = aboutData.CLOSE_TEXT;
 export const VERSION_PREFIX: Record<string, string> = aboutData.VERSION_PREFIX;
@@ -187,11 +176,9 @@ export interface TrayStrings {
   previous: string;
   play: string;
   pause: string;
-  notPlaying: string;
   next: string;
   volume: string;
   mute: string;
-  share: string;
   hideWindow: string;
   showWindow: string;
   closeToTray: string;
@@ -238,11 +225,9 @@ const TRAY_TEXT: Record<keyof TrayStrings, Record<string, string>> = {
   previous: PREVIOUS_TEXT,
   play: PLAY_TEXT,
   pause: PAUSE_TEXT,
-  notPlaying: NOT_PLAYING_TEXT,
   next: NEXT_TEXT,
   volume: VOLUME_TEXT,
   mute: MUTE_TEXT,
-  share: SHARE_TEXT,
   hideWindow: HIDE_WINDOW_TEXT,
   showWindow: SHOW_WINDOW_TEXT,
   closeToTray: CLOSE_TO_TRAY_TEXT,
@@ -319,29 +304,5 @@ export function getAboutStrings(): {
     versionPrefix: getLocalizedString(VERSION_PREFIX, langs),
     copyrightSuffix: getLocalizedString(COPYRIGHT_SUFFIX, langs),
     licensePrefix: getLocalizedString(LICENSE_PREFIX, langs),
-  };
-}
-
-export function getUpdateStrings(): {
-  updateAvailable: string;
-  upToDate: string;
-} {
-  const langs = getSystemLanguages();
-  return {
-    updateAvailable: getLocalizedString(UPDATE_AVAILABLE_TEXT, langs),
-    upToDate: getLocalizedString(UP_TO_DATE_TEXT, langs),
-  };
-}
-
-export function getAutoUpdateStrings(): {
-  ready: string;
-  restartNow: string;
-  later: string;
-} {
-  const langs = getSystemLanguages();
-  return {
-    ready: getLocalizedString(UPDATE_READY_TEXT, langs),
-    restartNow: getLocalizedString(RESTART_NOW_TEXT, langs),
-    later: getLocalizedString(LATER_TEXT, langs),
   };
 }

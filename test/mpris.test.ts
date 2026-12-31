@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { BrowserWindow } from 'electron';
+import dbus, { type MessageBus } from '@holusion/dbus-next';
 
 import { setMusicService } from '../src/config';
 import { PlaybackState } from '../src/player';
@@ -15,32 +16,11 @@ vi.mock('../src/artwork', () => ({
   downloadArtwork: vi.fn(() => Promise.resolve(null)),
 }));
 
-interface DbusBus {
-  on: (event: string, listener: (err: Error) => void) => void;
-  export: (path: string, iface: object) => void;
-  requestName: (name: string, flags: number) => Promise<unknown>;
-}
-
 /** A dbus-next Variant, as buildMetadata() constructs them. */
 interface VariantValue {
   signature: string;
   value: unknown;
 }
-
-interface DbusInterfaceClass {
-  emitPropertiesChanged(iface: object, changed: Record<string, unknown>, invalidated?: string[]): void;
-}
-
-interface DbusModule {
-  sessionBus: () => DbusBus;
-  interface: { Interface: DbusInterfaceClass };
-}
-
-// src/integrations/mpris/index.ts pulls @holusion/dbus-next in with a bare
-// require, which vi.mock does not intercept. The module loads fine off a bus -
-// only sessionBus() opens a socket - so the real one is loaded and that single
-// entry point is stubbed.
-const dbus = require('@holusion/dbus-next') as DbusModule;
 
 // Captured before any spy is installed, so the wrapper below calls the real
 // static rather than itself. The real one is worth keeping in the path: it
@@ -48,6 +28,8 @@ const dbus = require('@holusion/dbus-next') as DbusModule;
 // misspelled emission into a failure instead of a silent no-op.
 const realEmitPropertiesChanged = dbus.interface.Interface.emitPropertiesChanged;
 
+// @holusion/dbus-next loads fine off a bus - only sessionBus() opens a socket -
+// so the real one is loaded and that single entry point is stubbed.
 const busStub = {
   on: vi.fn(),
   export: vi.fn<(path: string, iface: object) => void>(),
@@ -106,7 +88,7 @@ function initPlayerInterface(): PlayerInterface {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.spyOn(dbus, 'sessionBus').mockReturnValue(busStub);
+  vi.spyOn(dbus, 'sessionBus').mockReturnValue(busStub as unknown as MessageBus);
   vi.spyOn(dbus.interface.Interface, 'emitPropertiesChanged').mockImplementation((iface, changed, invalidated) => {
     emissions.push(changed);
     // Recorded rather than asserted here: production wraps the emission in a

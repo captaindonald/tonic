@@ -1,7 +1,7 @@
 /**
- * A restartable one-shot timer for a pause that turns into a stop. The tray, the
- * macOS dock and Discord presence each hold one and clear their now-playing
- * state when it expires, so a paused player does not sit in the UI for ever.
+ * A restartable one-shot timer for a pause that turns into a stop. The tray and
+ * Discord presence each hold one and clear their now-playing state when it
+ * expires, so a paused player does not sit in the UI for ever.
  */
 export interface PauseTimer {
   /** Arm the timer, discarding any run already in progress. */
@@ -50,10 +50,6 @@ export interface PauseEdgeTimer extends PauseTimer {
  * repeat, and start() discards the run in progress, so arming on each report
  * would push the clear-down further away every time and a paused player would
  * keep its Now Playing entries for ever.
- *
- * Every caller builds its own, because the retained previous value belongs to
- * that surface. One value shared between the tray and the dock would let a
- * report to either consume the edge the other was waiting for.
  */
 export function createPauseEdgeTimer(timeoutMs: number, onExpiry: () => void): PauseEdgeTimer {
   const timer = createPauseTimer(timeoutMs, onExpiry);

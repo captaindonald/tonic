@@ -1,15 +1,13 @@
 import { app } from 'electron';
+import dbus, { type MessageBus } from '@holusion/dbus-next';
 import log from 'electron-log/main';
 
 import { errorMessage } from './utils';
 
-// Linux-only companion to ./notify. It answers whether anything owns
+// Companion to ./notify. It answers whether anything owns
 // org.freedesktop.Notifications, then follows NameOwnerChanged, so the freeze
 // documented in ./notify is avoided without a restart when a daemon arrives or
 // goes away mid-session.
-
-// @holusion/dbus-next is bare-required because this module only loads on Linux
-const dbus = require('@holusion/dbus-next');
 
 const daemonLog = log.scope('notificationDaemon');
 
@@ -32,7 +30,7 @@ interface DbusMessage {
 }
 
 // Module-level bus reference for graceful shutdown
-let bus: InstanceType<typeof dbus.MessageBus> | null = null;
+let bus: MessageBus | null = null;
 
 // dbus-next exposes no public API to fully close its socket, so the internal
 // stream is reached through this shape. Verified against
@@ -62,8 +60,8 @@ function disconnectBus(): void {
 // A plain method call, never a proxy object: building a proxy on
 // org.freedesktop.Notifications would trigger service activation, which is the
 // 25 second block this probe exists to avoid.
-function dbusCall(member: string, argument: string): Promise<DbusMessage | null> {
-  return bus.call(new dbus.Message({
+function dbusCall(connection: MessageBus, member: string, argument: string): Promise<DbusMessage | null> {
+  return connection.call(new dbus.Message({
     destination: DBUS_NAME,
     path: DBUS_PATH,
     interface: DBUS_NAME,
@@ -108,11 +106,11 @@ export function initDaemonProbe(onOwnerChange: (hasOwner: boolean) => void): voi
 
   // AddMatch is sent before NameHasOwner, so an owner change cannot slip
   // through between the probe reply and the subscription taking effect.
-  dbusCall('AddMatch', OWNER_MATCH_RULE).catch((err: unknown) => {
+  dbusCall(bus, 'AddMatch', OWNER_MATCH_RULE).catch((err: unknown) => {
     daemonLog.warn('failed to watch for notification daemon changes:', errorMessage(err));
   });
 
-  dbusCall('NameHasOwner', NOTIFICATIONS_NAME).then((reply: DbusMessage | null) => {
+  dbusCall(bus, 'NameHasOwner', NOTIFICATIONS_NAME).then((reply: DbusMessage | null) => {
     const hasOwner = Boolean(reply?.body?.[0]);
     daemonLog.info(hasOwner
       ? 'notification daemon present; notifications enabled'

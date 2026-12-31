@@ -1,22 +1,22 @@
 # Maintainer: captaindonald
 #
-# Personal build of Tonic (a fork of Sidra) — an Apple Music desktop client.
-# Not published to the AUR; kept here so `makepkg -si` installs the fork cleanly
-# on Arch/CachyOS with full desktop integration: the aqua icon, a PipeWire stream
-# labelled "Tonic", and the itms:// URL handler (none of which a dev run gets).
+# Builds and installs Tonic from the latest main branch. Not published to the
+# AUR. An installed Tonic gets what a run from source does not: its icon, a
+# PipeWire stream labeled "Tonic", and the itms:// handler.
 #
-# Build + install:  cd packaging/aur && makepkg -si
-# Update later:      bump the branch/pkgver below and re-run makepkg -si
+# Install or update:  cd packaging/aur && makepkg -si
 
 pkgname=tonic
-pkgver=0.4.1
+# makepkg replaces this with the version in package.json; see pkgver() below.
+pkgver=0.4.3
 pkgrel=1
-pkgdesc="An elegant Apple Music desktop client (personal Tonic fork of Sidra)"
+pkgdesc="Apple Music as a desktop app"
 arch=('x86_64')
 url="https://github.com/captaindonald/tonic"
 license=('custom:BlueOak-1.0.0')
-# Runtime libraries the bundled CastLabs Electron links against.
-depends=('gtk3' 'nss' 'libnotify' 'libxss' 'alsa-lib')
+# Runtime libraries the bundled CastLabs Electron loads. package.json
+# build.pacman.depends lists the same ones for the package electron-builder makes.
+depends=('alsa-lib' 'gtk3' 'libnotify' 'libpulse' 'mesa' 'nss')
 # nodejs must be 24+ (see .nvmrc); npm and git drive the build.
 makedepends=('git' 'nodejs' 'npm')
 # The app payload is an Electron bundle: stripping and debug packaging break it.
@@ -41,8 +41,7 @@ build() {
   # is the correct state for a personal build (the feature stays inert).
   node scripts/inject-lastfm-credentials.cjs
   npx tsc
-  # `dir` unpacks the app without fpm/AppImage — all a native package needs. EVS
-  # VMP signing is macOS/Windows-only, so no CastLabs signing keys are required.
+  # `dir` leaves the app unpacked, which is all a native package needs.
   npx electron-builder --linux dir
 }
 

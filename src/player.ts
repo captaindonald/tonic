@@ -140,9 +140,8 @@ export const PlaybackState = {
 } as const;
 
 /**
- * States that mean nothing is playing. The tray, the macOS dock and the Windows
- * taskbar all clear their Now Playing view on these, so a state added above must
- * be classified here or those three views disagree about the same player.
+ * States that mean nothing is playing. The tray clears its Now Playing rows on
+ * these, so a state added above must be classified here.
  * This is not the MPRIS mapping: src/integrations/mpris keeps its own table.
  */
 const TERMINAL_PLAYBACK_STATES: ReadonlySet<number> = new Set([

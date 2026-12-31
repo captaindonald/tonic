@@ -1,7 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import Module from 'node:module';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Notification } from 'electron';
-import { setPlatform, restorePlatform } from './mocks/platform';
+import dbus, { type MessageBus } from '@holusion/dbus-next';
 
 interface DbusMessage {
   member?: string;
@@ -10,21 +9,9 @@ interface DbusMessage {
 
 type BusListener = (msg: DbusMessage) => void;
 
-interface DbusBus {
-  on: (event: string, listener: BusListener) => void;
-  call: (msg: DbusMessage) => Promise<DbusMessage | null>;
-}
-
-interface DbusModule {
-  sessionBus: () => DbusBus;
-}
-
-// src/notificationDaemon.ts pulls @holusion/dbus-next in with a bare require,
-// which vi.mock does not intercept. The module loads fine off a bus - only
-// sessionBus() opens a socket - so the real one is loaded and that single entry
-// point is stubbed. Every case here runs against this stub; no live bus.
-const dbus = require('@holusion/dbus-next') as DbusModule;
-
+// @holusion/dbus-next loads fine off a bus - only sessionBus() opens a socket -
+// so the real one is loaded and that single entry point is stubbed. Every case
+// here runs against this stub; no live bus.
 const busStub = {
   on: vi.fn<(event: string, listener: BusListener) => void>(),
   call: vi.fn<(msg: DbusMessage) => Promise<DbusMessage | null>>(),
@@ -32,21 +19,6 @@ const busStub = {
 
 /** The answer the stubbed bus gives to the NameHasOwner probe. */
 let probeOwner = false;
-
-/**
- * src/notify.ts lazy-requires ./notificationDaemon inside initNotificationProbe.
- * That is a real Node require, so it reaches neither Vitest's module registry
- * nor a .ts file, and vi.mock cannot see it. Patching Module._load hands the
- * real daemon module - freshly imported, running against the bus stub - to the
- * gate, so both modules are exercised together as they are in production.
- */
-const moduleApi = Module as unknown as {
-  _load: (request: string, parent: unknown, isMain: boolean) => unknown;
-};
-const realLoad = moduleApi._load;
-let daemonModule: typeof import('../src/notificationDaemon') | null = null;
-/** Makes the lazy require of the daemon module throw, as a packaging fault would. */
-let daemonLoadFails = false;
 
 /** The 'failed' listeners src/notify.ts attached to the notifications it built. */
 const failedListeners: Array<(event: unknown, error: string) => void> = [];
@@ -72,17 +44,14 @@ interface Loaded {
 }
 
 /**
- * The gate is module-level state in src/notify.ts, and that module reads
- * process.platform at load, so every case forces the platform, resets the
+ * The gate is module-level state in src/notify.ts, so every case resets the
  * registry and re-imports. Without the reset the previous case's latch leaks
  * into the next one.
  */
-async function loadNotify(platform: NodeJS.Platform): Promise<Loaded> {
-  setPlatform(platform);
+async function loadNotify(): Promise<Loaded> {
   vi.resetModules();
   failedListeners.length = 0;
 
-  daemonModule = await import('../src/notificationDaemon');
   const electron = await import('electron');
   const NotificationMock = vi.mocked(electron.Notification);
   NotificationMock.mockReset();
@@ -119,34 +88,20 @@ const OPTIONS = { title: 'Blue Monday', body: 'New Order' };
 beforeEach(() => {
   vi.clearAllMocks();
   probeOwner = false;
-  daemonModule = null;
-  daemonLoadFails = false;
   busStub.call.mockImplementation((msg) =>
     Promise.resolve(msg.member === 'NameHasOwner' ? { body: [probeOwner] } : null));
-  vi.spyOn(dbus, 'sessionBus').mockReturnValue(busStub);
-  moduleApi._load = (request, parent, isMain) => {
-    if (!request.endsWith('notificationDaemon')) {
-      return Reflect.apply(realLoad, Module, [request, parent, isMain]);
-    }
-    if (daemonLoadFails) throw new Error('cannot find module');
-    return daemonModule;
-  };
+  vi.spyOn(dbus, 'sessionBus').mockReturnValue(busStub as unknown as MessageBus);
 });
 
-afterEach(() => {
-  moduleApi._load = realLoad;
-  restorePlatform();
-});
-
-describe('notification gate on Linux', () => {
+describe('notification gate', () => {
   it('starts closed before the probe replies', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
 
     expect(notify.notificationsAvailable()).toBe(false);
   });
 
   it('suppresses notifications when the probe reports no owner', async () => {
-    const { notify, NotificationMock } = await loadNotify('linux');
+    const { notify, NotificationMock } = await loadNotify();
     probeOwner = false;
 
     notify.initNotificationProbe();
@@ -157,7 +112,7 @@ describe('notification gate on Linux', () => {
   });
 
   it('allows notifications when the probe reports an owner', async () => {
-    const { notify, NotificationMock } = await loadNotify('linux');
+    const { notify, NotificationMock } = await loadNotify();
     probeOwner = true;
 
     notify.initNotificationProbe();
@@ -171,7 +126,7 @@ describe('notification gate on Linux', () => {
   // AddMatch must go first, or an owner change can slip through between the
   // probe reply and the subscription taking effect.
   it('sends AddMatch before it probes the notifications name', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
 
     notify.initNotificationProbe();
     await flush();
@@ -182,7 +137,7 @@ describe('notification gate on Linux', () => {
   });
 
   it('opens the gate when NameOwnerChanged reports a new owner', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
     probeOwner = false;
 
     notify.initNotificationProbe();
@@ -195,7 +150,7 @@ describe('notification gate on Linux', () => {
   });
 
   it('closes the gate when NameOwnerChanged reports an empty new owner', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
     probeOwner = true;
 
     notify.initNotificationProbe();
@@ -208,7 +163,7 @@ describe('notification gate on Linux', () => {
   });
 
   it('latches the gate closed when a notification fails', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
     probeOwner = true;
 
     notify.initNotificationProbe();
@@ -222,7 +177,7 @@ describe('notification gate on Linux', () => {
   });
 
   it('clears the latch when a daemon appears', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
     probeOwner = true;
 
     notify.initNotificationProbe();
@@ -237,7 +192,7 @@ describe('notification gate on Linux', () => {
   });
 
   it('leaves the gate closed when the session bus cannot be opened', async () => {
-    const { notify } = await loadNotify('linux');
+    const { notify } = await loadNotify();
     vi.mocked(dbus.sessionBus).mockImplementation(() => {
       throw new Error('no session bus');
     });
@@ -246,59 +201,5 @@ describe('notification gate on Linux', () => {
     await flush();
 
     expect(notify.createNotification(OPTIONS)).toBeNull();
-  });
-
-  // The daemon's own catch cannot cover a module that never loads, so this is
-  // the case that guards the try/catch in src/notify.ts. initNotificationProbe
-  // runs during app bootstrap, where a throw would take the launch with it.
-  it('leaves the gate closed when the daemon module cannot be loaded', async () => {
-    const { notify } = await loadNotify('linux');
-    daemonLoadFails = true;
-
-    expect(() => notify.initNotificationProbe()).not.toThrow();
-    await flush();
-
-    expect(notify.createNotification(OPTIONS)).toBeNull();
-  });
-
-  // The gate has its own try/catch, so this asserts the daemon swallows the
-  // throw itself rather than relying on its caller to do it.
-  it('does not throw out of the probe when the session bus cannot be opened', async () => {
-    await loadNotify('linux');
-    vi.mocked(dbus.sessionBus).mockImplementation(() => {
-      throw new Error('no session bus');
-    });
-    const onOwnerChange = vi.fn();
-
-    expect(() => daemonModule?.initDaemonProbe(onOwnerChange)).not.toThrow();
-
-    expect(onOwnerChange).not.toHaveBeenCalled();
-  });
-});
-
-describe('notification gate off Linux', () => {
-  it('is open before any probe runs and opens no bus', async () => {
-    const { notify, NotificationMock } = await loadNotify('darwin');
-
-    expect(notify.notificationsAvailable()).toBe(true);
-
-    notify.initNotificationProbe();
-    await flush();
-
-    expect(dbus.sessionBus).not.toHaveBeenCalled();
-    expect(notify.createNotification(OPTIONS)).not.toBeNull();
-    expect(NotificationMock).toHaveBeenCalledTimes(1);
-  });
-
-  // NameOwnerChanged is the only way back from a latch, and it exists on Linux
-  // alone; latching here would kill notifications for the rest of the session.
-  it('does not latch closed when a notification fails', async () => {
-    const { notify } = await loadNotify('darwin');
-
-    expect(notify.createNotification(OPTIONS)).not.toBeNull();
-    failedListeners[0](null, 'delivery failed');
-
-    expect(notify.notificationsAvailable()).toBe(true);
-    expect(notify.createNotification(OPTIONS)).not.toBeNull();
   });
 });

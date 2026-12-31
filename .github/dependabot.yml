@@ -16,7 +16,6 @@ updates:
     ignore:
       - dependency-name: electron
       - dependency-name: electron-builder
-      - dependency-name: electron-updater
     groups:
       npm:
         patterns:
@@ -27,8 +26,3 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
-
-  - package-ecosystem: "nix"
-    directory: "/"
-    schedule:
-      interval: "weekly"

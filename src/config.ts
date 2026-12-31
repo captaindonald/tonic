@@ -42,7 +42,6 @@ interface StoreSchema {
   'lastfm.username': string | null;
   'lastfm.pendingScrobbles': PendingScrobble[];
   theme: ThemeName;
-  'autoUpdate.enabled': boolean;
   startPage: MusicStartPageId | 'last';
   lastPageUrl: string;
   'classical.startPage': ClassicalStartPageId | 'last';
@@ -224,14 +223,6 @@ export function getTheme(): ThemeName {
 
 export function setTheme(name: ThemeName): void {
   setConfigValue('theme', name);
-}
-
-export function getAutoUpdateEnabled(): boolean {
-  return getConfigValue('autoUpdate.enabled', true);
-}
-
-export function setAutoUpdateEnabled(enabled: boolean): void {
-  setConfigValue('autoUpdate.enabled', enabled);
 }
 
 export function getLastPageUrl(): string | undefined {

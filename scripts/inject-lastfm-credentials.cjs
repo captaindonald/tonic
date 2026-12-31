@@ -1,32 +1,29 @@
 // Writes assets/lastfm-credentials.json from the SIDRA_LASTFM_API_KEY and
 // SIDRA_LASTFM_API_SECRET environment variables. It runs from npm's `prebuild`
 // hook and from the `build` recipe in the justfile, because `npx tsc` fires no
-// npm hook. In CI the env vars come from repository secrets.
+// npm hook.
 //
-// Local builds with no env set write an empty file rather than leaving it
-// absent, because packaging fails when an asarUnpack entry is missing. The
-// credentials are optional on tag builds too: this fork carries no Last.fm
-// secrets, so a release ships with the feature hidden until they exist.
-// Upstream requires them on tags; restore isOfficialBuild() as the required
-// argument below if that gate is wanted again.
+// A build with no env set writes an empty file rather than leaving it absent,
+// because packaging fails when an asarUnpack entry is missing. The app then
+// hides Last.fm.
 //
-// An existing file that already holds credentials is left alone in a local
-// build when the env is unset, so building without the vars does not blank a
-// working setup.
+// An existing file that already holds credentials is left alone when the env is
+// unset, so building without the vars does not blank a working setup.
 //
 // The output file is gitignored - the shared secret must never be committed to
-// the source tree. The real secret ends up only in official build artefacts.
+// the source tree.
 const fs = require("fs");
 const path = require("path");
-const { validateCredentialPair } = require("./release-credentials.cjs");
 
-const apiKey = process.env.SIDRA_LASTFM_API_KEY || "";
-const apiSecret = process.env.SIDRA_LASTFM_API_SECRET || "";
-const credentialsAvailable = validateCredentialPair(
-  process.env,
-  "SIDRA_LASTFM_API_KEY",
-  "SIDRA_LASTFM_API_SECRET"
-);
+const apiKey = (process.env.SIDRA_LASTFM_API_KEY || "").trim();
+const apiSecret = (process.env.SIDRA_LASTFM_API_SECRET || "").trim();
+const credentialsAvailable = apiKey !== "";
+
+// Stops the build, because one without the other would only show up later as
+// Last.fm missing from the app.
+if (credentialsAvailable !== (apiSecret !== "")) {
+  throw new Error("SIDRA_LASTFM_API_KEY and SIDRA_LASTFM_API_SECRET must be set together.");
+}
 
 const outPath = path.join(__dirname, "..", "assets", "lastfm-credentials.json");
 

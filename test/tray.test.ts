@@ -60,11 +60,9 @@ const mockTrayStrings: TrayStrings = {
   previous: 'Previous',
   play: 'Play',
   pause: 'Pause',
-  notPlaying: 'Not Playing',
   next: 'Next',
   volume: 'Volume',
   mute: 'Mute',
-  share: 'Share',
   hideWindow: 'Hide Sidra',
   showWindow: 'Show Sidra',
   closeToTray: 'Close to tray',
@@ -90,8 +88,6 @@ const TEST_START_PAGE_LABELS: Record<AnyStartPageId, string> = {
 vi.mock('../src/i18n', () => ({
   getTrayStrings: () => mockTrayStrings,
   getAboutStrings: () => ({ close: 'Close', versionPrefix: 'Version', copyrightSuffix: 'All rights reserved', licensePrefix: 'License' }),
-  getUpdateStrings: () => ({ updateAvailable: 'Update available: {version}', upToDate: 'Up to date' }),
-  getAutoUpdateStrings: () => ({ ready: 'Restart to update' }),
 }));
 
 vi.mock('../src/integrations/lastfm', () => ({
@@ -106,14 +102,6 @@ vi.mock('../src/visualizer', () => ({
   openVisualizer: vi.fn(),
   setVisualizerStrip: vi.fn(),
   setVisualizerFullWindowStyle: vi.fn(),
-}));
-
-vi.mock('../src/update', () => ({
-  getUpdateInfo: vi.fn(() => null),
-}));
-
-vi.mock('../src/autoUpdate', () => ({
-  quitAndInstall: vi.fn(),
 }));
 
 vi.mock('../src/theme', () => ({
@@ -133,8 +121,7 @@ vi.mock('../src/paths', () => ({
 }));
 
 import { BrowserWindow, Menu, Tray, nativeImage, nativeTheme } from 'electron';
-import { getUpdateInfo } from '../src/update';
-import { truncateMenuLabel, sanitiseLinuxLabel, cancelTrayRebuild, createTray, getMenuIcon, updateNowPlayingState, updateTrayTooltip, rebuildTrayMenu, initTrayStateManager, setGetMainWindowCallback, setSwitchServiceCallback, type MenuIconKey } from '../src/tray';
+import { truncateMenuLabel, sanitiseLinuxLabel, cancelTrayRebuild, createTray, getMenuIcon, updateNowPlayingState, updateTrayTooltip, rebuildTrayMenu, initTrayStateManager, setGetMainWindowCallback, setSwitchServiceCallback } from '../src/tray';
 import { getCloseToTrayEnabled, getVisualizerStripEnabled, getVisualizerStyle, setTheme, getMusicService, setMusicService, getClassicalStartPage, getLastfmEnabled, setLastfmEnabled, getLastfmSessionKey, getLastfmUsername } from '../src/config';
 import { downloadArtwork } from '../src/artwork';
 import { openVisualizer, setVisualizerFullWindowStyle, setVisualizerStrip } from '../src/visualizer';
@@ -143,10 +130,7 @@ import type { NowPlayingPayload, PlayerEvents } from '../src/player';
 import { applyTheme, hasCustomCss, hasCustomTheme, resolveTheme } from '../src/theme';
 import { startAuth as startLastfmAuth, disconnect as disconnectLastfm, isConfigured as isLastfmConfigured } from '../src/integrations/lastfm';
 import { FakePlayer } from './mocks/player';
-import { setPlatform, restorePlatform } from './mocks/platform';
 import { MUSIC_SERVICES, type AnyStartPageId, type ClassicalStartPageId, type MusicServiceId } from '../src/musicService';
-
-afterEach(restorePlatform);
 
 /**
  * Puts every mock and every piece of tray module state the menu reads back to
@@ -168,10 +152,7 @@ function resetTrayMocks(): void {
   vi.mocked(resolveTheme).mockReturnValue('apple-music');
   vi.mocked(hasCustomCss).mockReturnValue(false);
   vi.mocked(hasCustomTheme).mockReturnValue(false);
-  vi.mocked(getUpdateInfo).mockReturnValue(null);
-  vi.mocked(process.getSystemVersion).mockReturnValue('15.0.0');
   vi.mocked(nativeImage.createFromPath).mockClear();
-  vi.mocked(nativeImage.createFromNamedImage).mockClear();
   setGetMainWindowCallback(() => null);
   setSwitchServiceCallback(() => {});
   updateNowPlayingState({ payload: null, artworkPath: null, isPlaying: false, volume: 0 });
@@ -243,7 +224,6 @@ describe('createTray - menu template inspection', () => {
   });
 
   it('calls Menu.buildFromTemplate and captures the template', () => {
-    setPlatform('linux');
     createTray();
     const template = getLastTemplate();
     expect(Array.isArray(template)).toBe(true);
@@ -251,19 +231,17 @@ describe('createTray - menu template inspection', () => {
   });
 
   it('returns a Tray instance with setContextMenu called', () => {
-    setPlatform('linux');
     const tray = createTray();
     expect(tray).toBeDefined();
     expect(tray.setContextMenu).toBeDefined();
   });
 
-  describe('Linux platform', () => {
+  describe('icons and labels', () => {
     beforeEach(() => {
-      setPlatform('linux');
       Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
     });
 
-    it('uses plain text label for About on Linux', () => {
+    it('uses plain text label for About', () => {
       createTray();
       const template = getLastTemplate();
       const aboutItem = findItem(template, 'About Sidra');
@@ -271,14 +249,14 @@ describe('createTray - menu template inspection', () => {
       expect(aboutItem!.label).toBe('About Sidra');
     });
 
-    it('attaches icon to About on Linux', () => {
+    it('attaches icon to About', () => {
       createTray();
       const template = getLastTemplate();
       const aboutItem = findItem(template, 'About Sidra');
       expect(aboutItem!.icon).toBeDefined();
     });
 
-    it('uses plain text label for Quit on Linux', () => {
+    it('uses plain text label for Quit', () => {
       createTray();
       const template = getLastTemplate();
       const quitItem = findItem(template, 'Quit');
@@ -286,14 +264,14 @@ describe('createTray - menu template inspection', () => {
       expect(quitItem!.label).toBe('Quit');
     });
 
-    it('attaches icon to Quit on Linux', () => {
+    it('attaches icon to Quit', () => {
       createTray();
       const template = getLastTemplate();
       const quitItem = findItem(template, 'Quit');
       expect(quitItem!.icon).toBeDefined();
     });
 
-    it('attaches icons to all top-level submenu parents on Linux', () => {
+    it('attaches icons to all top-level submenu parents', () => {
       createTray();
       const template = getLastTemplate();
       for (const labelSubstring of ['Player', 'Start Page', 'Notifications', 'Discord', 'Style', 'Zoom']) {
@@ -304,7 +282,7 @@ describe('createTray - menu template inspection', () => {
       }
     });
 
-    it('uses plain text labels for submenu parents on Linux', () => {
+    it('uses plain text labels for submenu parents', () => {
       createTray();
       const template = getLastTemplate();
       const startPageItem = findItem(template, 'Start Page');
@@ -321,138 +299,14 @@ describe('createTray - menu template inspection', () => {
       }
     });
 
-    it('registers a nativeTheme listener on Linux', () => {
+    it('registers a nativeTheme listener', () => {
       createTray();
       expect(vi.mocked(nativeTheme.on)).toHaveBeenCalledWith('updated', expect.any(Function));
-    });
-  });
-
-  describe('Windows platform', () => {
-    beforeEach(() => {
-      setPlatform('win32');
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-    });
-
-    it('uses plain text label for About on Windows', () => {
-      createTray();
-      const template = getLastTemplate();
-      const aboutItem = findItem(template, 'About Sidra');
-      expect(aboutItem).toBeDefined();
-      expect(aboutItem!.label).toBe('About Sidra');
-    });
-
-    it('attaches icon to About on Windows', () => {
-      createTray();
-      const template = getLastTemplate();
-      const aboutItem = findItem(template, 'About Sidra');
-      expect(aboutItem!.icon).toBeDefined();
-    });
-
-    it('uses plain text label for Quit on Windows', () => {
-      createTray();
-      const template = getLastTemplate();
-      const quitItem = findItem(template, 'Quit');
-      expect(quitItem).toBeDefined();
-      expect(quitItem!.label).toBe('Quit');
-    });
-
-    it('attaches icon to Quit on Windows', () => {
-      createTray();
-      const template = getLastTemplate();
-      const quitItem = findItem(template, 'Quit');
-      expect(quitItem!.icon).toBeDefined();
-    });
-
-    it('registers a nativeTheme listener on Windows', () => {
-      vi.mocked(nativeTheme.on).mockClear();
-      createTray();
-      expect(vi.mocked(nativeTheme.on)).toHaveBeenCalledWith('updated', expect.any(Function));
-    });
-  });
-
-  describe('macOS Tahoe+ platform', () => {
-    beforeEach(() => {
-      setPlatform('darwin');
-      vi.spyOn(process, 'getSystemVersion').mockReturnValue('26.1.0');
-    });
-
-    it('uses plain text label for About on macOS Tahoe+', () => {
-      createTray();
-      const template = getLastTemplate();
-      const aboutItem = findItem(template, 'About Sidra');
-      expect(aboutItem).toBeDefined();
-      expect(aboutItem!.label).toBe('About Sidra');
-    });
-
-    it('attaches SF Symbol icon to About on macOS Tahoe+', () => {
-      createTray();
-      const template = getLastTemplate();
-      const aboutItem = findItem(template, 'About Sidra');
-      expect(aboutItem!.icon).toBeDefined();
-      expect(vi.mocked(nativeImage.createFromNamedImage)).toHaveBeenCalledWith('info.circle', [-1, 0, 1]);
-    });
-
-    it('attaches SF Symbol icon to Quit on macOS Tahoe+', () => {
-      createTray();
-      const template = getLastTemplate();
-      const quitItem = findItem(template, 'Quit');
-      expect(quitItem!.icon).toBeDefined();
-    });
-
-    it('does not register a nativeTheme listener on macOS', () => {
-      vi.mocked(nativeTheme.on).mockClear();
-      createTray();
-      expect(vi.mocked(nativeTheme.on)).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('pre-Tahoe macOS platform', () => {
-    beforeEach(() => {
-      setPlatform('darwin');
-      vi.spyOn(process, 'getSystemVersion').mockReturnValue('15.2.0');
-    });
-
-    it('uses plain text label for About on pre-Tahoe macOS', () => {
-      createTray();
-      const template = getLastTemplate();
-      const aboutItem = findItem(template, 'About Sidra');
-      expect(aboutItem).toBeDefined();
-      expect(aboutItem!.label).toBe('About Sidra');
-    });
-
-    it('does not attach icon to About on pre-Tahoe macOS', () => {
-      createTray();
-      const template = getLastTemplate();
-      const aboutItem = findItem(template, 'About Sidra');
-      expect(aboutItem!.icon).toBeUndefined();
-    });
-
-    it('does not attach icon to Quit on pre-Tahoe macOS', () => {
-      createTray();
-      const template = getLastTemplate();
-      const quitItem = findItem(template, 'Quit');
-      expect(quitItem!.icon).toBeUndefined();
-    });
-
-    it('does not attach icons to submenu parents on pre-Tahoe macOS', () => {
-      createTray();
-      const template = getLastTemplate();
-      for (const labelSubstring of ['Player', 'Start Page', 'Notifications', 'Discord', 'Style', 'Zoom']) {
-        const item = findItem(template, labelSubstring);
-        expect(item!.icon, `${labelSubstring} should not have icon`).toBeUndefined();
-      }
-    });
-
-    it('does not register a nativeTheme listener on macOS', () => {
-      vi.mocked(nativeTheme.on).mockClear();
-      createTray();
-      expect(vi.mocked(nativeTheme.on)).not.toHaveBeenCalled();
     });
   });
 
   describe('menu structure', () => {
     it('includes separator before Quit', () => {
-      setPlatform('linux');
       createTray();
       const template = getLastTemplate();
       const lastItem = template[template.length - 1];
@@ -461,17 +315,7 @@ describe('createTray - menu template inspection', () => {
       expect(secondLast.type).toBe('separator');
     });
 
-    it('includes Up to date item when no update available', () => {
-      setPlatform('linux');
-      createTray();
-      const template = getLastTemplate();
-      const upToDateItem = findItem(template, 'Up to date');
-      expect(upToDateItem).toBeDefined();
-      expect(upToDateItem!.enabled).toBe(false);
-    });
-
     it('includes all submenu sections', () => {
-      setPlatform('darwin');
       createTray();
       const template = getLastTemplate();
       expect(findItem(template, 'About Sidra')).toBeDefined();
@@ -487,7 +331,6 @@ describe('createTray - menu template inspection', () => {
     // with a submenu is a top-level settings parent. Comparing the text before
     // the first ':' keeps the assertion independent of the toggle states.
     it('asserts the full top-level submenu order', () => {
-      setPlatform('linux');
       updateNowPlayingState({ payload: null, artworkPath: null, isPlaying: false, volume: 0 });
       vi.mocked(isLastfmConfigured).mockReturnValue(true);
       createTray();
@@ -509,10 +352,6 @@ describe('createTray - menu template inspection', () => {
   });
 
   describe('Player submenu', () => {
-    beforeEach(() => {
-      setPlatform('linux');
-    });
-
     it('Player submenu parent is present in the template', () => {
       createTray();
       const template = getLastTemplate();
@@ -580,7 +419,6 @@ describe('createTray - menu template inspection', () => {
     const onSwitch = vi.fn();
 
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(setMusicService).mockClear();
       onSwitch.mockClear();
       setSwitchServiceCallback(onSwitch);
@@ -621,7 +459,6 @@ describe('createTray - menu template inspection', () => {
     const UNREGISTERED_SERVICE_ID = 'jazz' as string as MusicServiceId;
 
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(getMusicService).mockReturnValue(UNREGISTERED_SERVICE_ID);
     });
 
@@ -647,7 +484,6 @@ describe('createTray - menu template inspection', () => {
 
   describe('Start Page submenu with classical service', () => {
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(getMusicService).mockReturnValue('classical');
     });
 
@@ -678,10 +514,6 @@ describe('createTray - menu template inspection', () => {
   });
 
   describe('Start Page submenu covers the registry', () => {
-    beforeEach(() => {
-      setPlatform('linux');
-    });
-
     function startPageSubmenu(): Electron.MenuItemConstructorOptions[] {
       createTray();
       const startPageItem = findItem(getLastTemplate(), 'Start Page');
@@ -714,7 +546,6 @@ describe('createTray - menu template inspection', () => {
     // The item carries no `enabled` key, so `not.toBe(false)` is the assertion:
     // a restored gate sets it to false and fails here whatever the default is.
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(getMusicService).mockReturnValue('classical');
       vi.mocked(setTheme).mockClear();
       vi.mocked(applyTheme).mockClear();
@@ -757,7 +588,6 @@ describe('createTray - menu template inspection', () => {
     // name the theme that will be injected. Exactly one entry is ever ticked:
     // two ticks mean a radio group that no longer maps to a single choice.
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(getMusicService).mockReturnValue('classical');
       vi.mocked(resolveTheme).mockReturnValue('dracula');
     });
@@ -822,7 +652,6 @@ describe('createTray - menu template inspection', () => {
 
   describe('style submenu', () => {
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(setTheme).mockClear();
       vi.mocked(applyTheme).mockClear();
     });
@@ -896,7 +725,6 @@ describe('createTray - menu template inspection', () => {
 
   describe('Last.fm submenu', () => {
     beforeEach(() => {
-      setPlatform('linux');
       vi.mocked(isLastfmConfigured).mockReturnValue(true);
       vi.mocked(startLastfmAuth).mockClear();
       vi.mocked(disconnectLastfm).mockClear();
@@ -964,7 +792,6 @@ describe('createTray - menu template inspection', () => {
     let mockWin: { isVisible: ReturnType<typeof vi.fn>; show: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> };
 
     beforeEach(() => {
-      setPlatform('linux');
       Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
       mockWin = { isVisible: vi.fn(() => true), show: vi.fn(), hide: vi.fn(), focus: vi.fn() };
       setGetMainWindowCallback(() => mockWin as unknown as BrowserWindow);
@@ -1088,7 +915,6 @@ describe('createTray - menu template inspection', () => {
     let mockWin: { isVisible: ReturnType<typeof vi.fn>; show: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> };
 
     beforeEach(() => {
-      setPlatform('linux');
       mockWin = { isVisible: vi.fn(() => true), show: vi.fn(), focus: vi.fn() };
       setGetMainWindowCallback(() => mockWin as unknown as BrowserWindow);
       vi.mocked(getVisualizerStripEnabled).mockReturnValue(true);
@@ -1142,76 +968,6 @@ describe('createTray - menu template inspection', () => {
     });
   });
 
-  describe('update menu item icons', () => {
-    it('attaches update-ready icon on Linux when update is ready', () => {
-      setPlatform('linux');
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-      vi.mocked(getUpdateInfo).mockReturnValue({ version: '1.0.0', url: 'https://example.com', ready: true });
-      createTray();
-      const template = getLastTemplate();
-      const readyItem = findItem(template, 'Restart to update');
-      expect(readyItem).toBeDefined();
-      expect(readyItem!.label).toBe('Restart to update');
-      expect(readyItem!.icon).toBeDefined();
-    });
-
-    it('attaches update-available icon on Linux when update is available', () => {
-      setPlatform('linux');
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-      vi.mocked(getUpdateInfo).mockReturnValue({ version: '1.1.0', url: 'https://example.com', ready: false });
-      createTray();
-      const template = getLastTemplate();
-      const availableItem = findItem(template, 'Update available');
-      expect(availableItem).toBeDefined();
-      expect(availableItem!.label).toBe('Update available: 1.1.0');
-      expect(availableItem!.icon).toBeDefined();
-    });
-
-    it('does not attach icon to up-to-date item', () => {
-      setPlatform('linux');
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-      vi.mocked(getUpdateInfo).mockReturnValue(null);
-      createTray();
-      const template = getLastTemplate();
-      const upToDateItem = findItem(template, 'Up to date');
-      expect(upToDateItem).toBeDefined();
-      expect(upToDateItem!.icon).toBeUndefined();
-    });
-
-    it('attaches SF Symbol icon to update-ready on macOS Tahoe+', () => {
-      setPlatform('darwin');
-      vi.spyOn(process, 'getSystemVersion').mockReturnValue('26.1.0');
-      vi.mocked(getUpdateInfo).mockReturnValue({ version: '1.0.0', url: 'https://example.com', ready: true });
-      createTray();
-      const template = getLastTemplate();
-      const readyItem = findItem(template, 'Restart to update');
-      expect(readyItem).toBeDefined();
-      expect(readyItem!.icon).toBeDefined();
-    });
-
-    it('does not attach icon to update-ready on pre-Tahoe macOS', () => {
-      setPlatform('darwin');
-      vi.spyOn(process, 'getSystemVersion').mockReturnValue('15.2.0');
-      vi.mocked(getUpdateInfo).mockReturnValue({ version: '1.0.0', url: 'https://example.com', ready: true });
-      createTray();
-      const template = getLastTemplate();
-      const readyItem = findItem(template, 'Restart to update');
-      expect(readyItem).toBeDefined();
-      expect(readyItem!.icon).toBeUndefined();
-    });
-
-    it('attaches icon to update-available on Windows', () => {
-      setPlatform('win32');
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-      vi.mocked(getUpdateInfo).mockReturnValue({ version: '1.1.0', url: 'https://example.com', ready: false });
-      createTray();
-      const template = getLastTemplate();
-      const availableItem = findItem(template, 'Update available');
-      expect(availableItem).toBeDefined();
-      expect(availableItem!.icon).toBeDefined();
-    });
-  });
-
   describe('Now Playing menu items', () => {
     const nowPlayingPayload = {
       name: 'Test Track',
@@ -1230,13 +986,12 @@ describe('createTray - menu template inspection', () => {
       return tray;
     }
 
-    describe('Linux Now Playing icons', () => {
+    describe('Now Playing icons', () => {
       beforeEach(() => {
-        setPlatform('linux');
         Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
       });
 
-      it('attaches icon to artist item on Linux', () => {
+      it('attaches icon to artist item', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const artistItem = findItem(template, 'Test Artist');
@@ -1245,7 +1000,7 @@ describe('createTray - menu template inspection', () => {
         expect(artistItem!.label).toBe('Test Artist');
       });
 
-      it('attaches icon to album item on Linux', () => {
+      it('attaches icon to album item', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const albumItem = findItem(template, 'Test Album');
@@ -1254,7 +1009,7 @@ describe('createTray - menu template inspection', () => {
         expect(albumItem!.label).toBe('Test Album');
       });
 
-      it('attaches icon to Previous on Linux', () => {
+      it('attaches icon to Previous', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const prevItem = findItem(template, 'Previous');
@@ -1263,7 +1018,7 @@ describe('createTray - menu template inspection', () => {
         expect(prevItem!.label).toBe('Previous');
       });
 
-      it('attaches pause icon when playing on Linux', () => {
+      it('attaches pause icon when playing', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const pauseItem = findItem(template, 'Pause');
@@ -1272,7 +1027,7 @@ describe('createTray - menu template inspection', () => {
         expect(pauseItem!.label).toBe('Pause');
       });
 
-      it('attaches play icon when paused on Linux', () => {
+      it('attaches play icon when paused', () => {
         updateNowPlayingState({ payload: nowPlayingPayload, artworkPath: '/tmp/artwork.png', isPlaying: false, volume: 0.75 });
         createTray();
         const template = getLastTemplate();
@@ -1282,7 +1037,7 @@ describe('createTray - menu template inspection', () => {
         expect(playItem!.label).toBe('Play');
       });
 
-      it('attaches icon to Next on Linux', () => {
+      it('attaches icon to Next', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const nextItem = findItem(template, 'Next');
@@ -1291,7 +1046,7 @@ describe('createTray - menu template inspection', () => {
         expect(nextItem!.label).toBe('Next');
       });
 
-      it('attaches icon to Volume on Linux', () => {
+      it('attaches icon to Volume', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const volumeItem = findItem(template, 'Volume');
@@ -1311,7 +1066,7 @@ describe('createTray - menu template inspection', () => {
         expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith('/tmp/artwork.png');
       });
 
-      it('uses plain text labels without glyphs on Linux', () => {
+      it('uses plain text labels without glyphs', () => {
         createTrayWithNowPlaying();
         const template = getLastTemplate();
         const artistItem = findItem(template, 'Test Artist');
@@ -1321,99 +1076,8 @@ describe('createTray - menu template inspection', () => {
       });
     });
 
-    describe('Windows Now Playing icons', () => {
-      beforeEach(() => {
-        setPlatform('win32');
-        Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-      });
-
-      it('attaches icons to Now Playing items on Windows', () => {
-        createTrayWithNowPlaying();
-        const template = getLastTemplate();
-        for (const label of ['Test Artist', 'Test Album', 'Previous', 'Pause', 'Next']) {
-          const item = findItem(template, label);
-          expect(item, `${label} should exist`).toBeDefined();
-          expect(item!.icon, `${label} should have icon`).toBeDefined();
-        }
-        const volumeItem = findItem(template, 'Volume');
-        expect(volumeItem!.icon).toBeDefined();
-      });
-
-      it('preserves artwork icon on track name item on Windows', () => {
-        createTrayWithNowPlaying();
-        const template = getLastTemplate();
-        const trackItem = findItem(template, 'Test Track');
-        expect(trackItem).toBeDefined();
-        expect(trackItem!.icon).toBeDefined();
-      });
-    });
-
-    describe('macOS Tahoe+ Now Playing icons', () => {
-      beforeEach(() => {
-        setPlatform('darwin');
-        vi.spyOn(process, 'getSystemVersion').mockReturnValue('26.1.0');
-      });
-
-      it('attaches SF Symbol icons to Now Playing items on macOS Tahoe+', () => {
-        createTrayWithNowPlaying();
-        const template = getLastTemplate();
-        for (const label of ['Test Artist', 'Test Album', 'Previous', 'Pause', 'Next']) {
-          const item = findItem(template, label);
-          expect(item, `${label} should exist`).toBeDefined();
-          expect(item!.icon, `${label} should have icon`).toBeDefined();
-        }
-        const volumeItem = findItem(template, 'Volume');
-        expect(volumeItem!.icon).toBeDefined();
-      });
-
-      it('preserves artwork icon on track name item on macOS Tahoe+', () => {
-        createTrayWithNowPlaying();
-        const template = getLastTemplate();
-        const trackItem = findItem(template, 'Test Track');
-        expect(trackItem).toBeDefined();
-        expect(trackItem!.icon).toBeDefined();
-      });
-    });
-
-    describe('pre-Tahoe macOS Now Playing icons', () => {
-      beforeEach(() => {
-        setPlatform('darwin');
-        vi.spyOn(process, 'getSystemVersion').mockReturnValue('15.2.0');
-      });
-
-      it('does not attach icons to Now Playing items on pre-Tahoe macOS', () => {
-        createTrayWithNowPlaying(null);
-        const template = getLastTemplate();
-        for (const label of ['Test Artist', 'Test Album', 'Previous', 'Pause', 'Next']) {
-          const item = findItem(template, label);
-          expect(item, `${label} should exist`).toBeDefined();
-          expect(item!.icon, `${label} should not have icon`).toBeUndefined();
-        }
-        const volumeItem = findItem(template, 'Volume');
-        expect(volumeItem!.icon).toBeUndefined();
-      });
-
-      it('does not attach icon to track name item without artwork on pre-Tahoe macOS', () => {
-        createTrayWithNowPlaying(null);
-        const template = getLastTemplate();
-        const trackItem = findItem(template, 'Test Track');
-        expect(trackItem).toBeDefined();
-        expect(trackItem!.icon).toBeUndefined();
-      });
-
-      it('uses plain text labels without glyphs on pre-Tahoe macOS', () => {
-        createTrayWithNowPlaying(null);
-        const template = getLastTemplate();
-        const artistItem = findItem(template, 'Test Artist');
-        expect(artistItem!.label).toBe('Test Artist');
-        const prevItem = findItem(template, 'Previous');
-        expect(prevItem!.label).toBe('Previous');
-      });
-    });
-
     describe('album icon based on release year', () => {
       beforeEach(() => {
-        setPlatform('linux');
         Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
       });
 
@@ -1466,8 +1130,7 @@ describe('theme change menu refresh', () => {
     vi.mocked(Menu.buildFromTemplate).mockClear();
   });
 
-  it('rebuilds context menu on theme change on Linux', () => {
-    setPlatform('linux');
+  it('rebuilds context menu on theme change', () => {
     Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
     const tray = createTray();
     const setContextMenuFn = tray.setContextMenu as ReturnType<typeof vi.fn>;
@@ -1484,8 +1147,7 @@ describe('theme change menu refresh', () => {
     expect(setContextMenuFn.mock.calls.length).toBeGreaterThan(contextMenuCountBefore);
   });
 
-  it('updates tray image on theme change on Linux', () => {
-    setPlatform('linux');
+  it('updates tray image on theme change', () => {
     Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
     const tray = createTray();
     const setImageFn = tray.setImage as ReturnType<typeof vi.fn>;
@@ -1496,180 +1158,45 @@ describe('theme change menu refresh', () => {
 
     expect(setImageFn).toHaveBeenCalled();
   });
-
-  it('rebuilds context menu on theme change on Windows', () => {
-    setPlatform('win32');
-    Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-    const tray = createTray();
-    const setContextMenuFn = tray.setContextMenu as ReturnType<typeof vi.fn>;
-    const buildCountBefore = vi.mocked(Menu.buildFromTemplate).mock.calls.length;
-    const contextMenuCountBefore = setContextMenuFn.mock.calls.length;
-
-    const themeCall = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated');
-    expect(themeCall).toBeDefined();
-    const callback = themeCall![1] as () => void;
-    callback();
-
-    const buildCountAfter = vi.mocked(Menu.buildFromTemplate).mock.calls.length;
-    expect(buildCountAfter).toBeGreaterThan(buildCountBefore);
-    expect(setContextMenuFn.mock.calls.length).toBeGreaterThan(contextMenuCountBefore);
-  });
-
-  it('does not update tray image on theme change on Windows', () => {
-    setPlatform('win32');
-    Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-    const tray = createTray();
-    const setImageFn = tray.setImage as ReturnType<typeof vi.fn>;
-
-    const themeCall = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated');
-    const callback = themeCall![1] as () => void;
-    callback();
-
-    expect(setImageFn).not.toHaveBeenCalled();
-  });
-
-  it('does not register a nativeTheme listener on macOS', () => {
-    setPlatform('darwin');
-    vi.spyOn(process, 'getSystemVersion').mockReturnValue('26.1.0');
-    vi.mocked(nativeTheme.on).mockClear();
-    createTray();
-    expect(vi.mocked(nativeTheme.on)).not.toHaveBeenCalled();
-  });
-
-  it('does not register a nativeTheme listener on pre-Tahoe macOS', () => {
-    setPlatform('darwin');
-    vi.spyOn(process, 'getSystemVersion').mockReturnValue('15.2.0');
-    vi.mocked(nativeTheme.on).mockClear();
-    createTray();
-    expect(vi.mocked(nativeTheme.on)).not.toHaveBeenCalled();
-  });
 });
 
 describe('getMenuIcon', () => {
-  describe('Linux - themed PNG icons', () => {
-    beforeEach(() => {
-      setPlatform('linux');
-    });
-
-    it('returns a NativeImage from the dark PNG directory when shouldUseDarkColors is true', () => {
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-      const icon = getMenuIcon('about');
-      expect(icon).toBeDefined();
-      expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
-        expect.stringContaining('tray/menu/dark/circle-info.png')
-      );
-    });
-
-    it('returns a NativeImage from the light PNG directory when shouldUseDarkColors is false', () => {
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: false, configurable: true });
-      const icon = getMenuIcon('quit');
-      expect(icon).toBeDefined();
-      expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
-        expect.stringContaining('tray/menu/light/eject.png')
-      );
-    });
-
-    it('maps the window actions to the open and closed eye PNGs', () => {
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: false, configurable: true });
-      getMenuIcon('show-window');
-      expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
-        expect.stringContaining('tray/menu/light/eye.png')
-      );
-      getMenuIcon('hide-window');
-      expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
-        expect.stringContaining('tray/menu/light/eye-slash.png')
-      );
-    });
-
-    it('returns undefined for an unknown action', () => {
-      // MenuIconKey rules this argument out at every call site, so the cast is the only way to reach the runtime guard, which still fires on 'share', the one key with no PNG.
-      expect(getMenuIcon('nonexistent' as MenuIconKey)).toBeUndefined();
-    });
-
-    it('returns undefined when the image is empty', () => {
-      vi.mocked(nativeImage.createFromPath).mockReturnValueOnce({
-        isEmpty: () => true,
-        resize: vi.fn(function (this: { isEmpty: () => boolean }) { return this; }),
-      } as unknown as Electron.NativeImage);
-      expect(getMenuIcon('about')).toBeUndefined();
-    });
+  it('returns a NativeImage from the dark PNG directory when shouldUseDarkColors is true', () => {
+    Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
+    const icon = getMenuIcon('about');
+    expect(icon).toBeDefined();
+    expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
+      expect.stringContaining('tray/menu/dark/circle-info.png')
+    );
   });
 
-  describe('Windows - themed PNG icons', () => {
-    beforeEach(() => {
-      setPlatform('win32');
-      Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: true, configurable: true });
-    });
-
-    it('returns a NativeImage from the dark PNG directory', () => {
-      const icon = getMenuIcon('play');
-      expect(icon).toBeDefined();
-      expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
-        expect.stringContaining('tray/menu/dark/play.png')
-      );
-    });
+  it('returns a NativeImage from the light PNG directory when shouldUseDarkColors is false', () => {
+    Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: false, configurable: true });
+    const icon = getMenuIcon('quit');
+    expect(icon).toBeDefined();
+    expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
+      expect.stringContaining('tray/menu/light/eject.png')
+    );
   });
 
-  describe('macOS Tahoe+ (26.x) - SF Symbol icons', () => {
-    beforeEach(() => {
-      setPlatform('darwin');
-      vi.spyOn(process, 'getSystemVersion').mockReturnValue('26.1.0');
-    });
-
-    it('returns a NativeImage from createFromNamedImage with SF Symbol name', () => {
-      const icon = getMenuIcon('about');
-      expect(icon).toBeDefined();
-      expect(vi.mocked(nativeImage.createFromNamedImage)).toHaveBeenCalledWith('info.circle', [-1, 0, 1]);
-    });
-
-    it('returns undefined for an unknown action', () => {
-      // MenuIconKey rules this argument out at every call site, so the cast is the only way to reach the runtime guard.
-      expect(getMenuIcon('nonexistent' as MenuIconKey)).toBeUndefined();
-    });
-
-    it('returns undefined when the SF Symbol image is empty', () => {
-      vi.mocked(nativeImage.createFromNamedImage).mockReturnValueOnce({
-        isEmpty: () => true,
-      } as unknown as Electron.NativeImage);
-      expect(getMenuIcon('about')).toBeUndefined();
-    });
-
-    it('resolves correct SF Symbol for each Now Playing, window and player action', () => {
-      const cases: [MenuIconKey, string][] = [
-        ['player', 'headphones'],
-        ['artist', 'star'],
-        ['album', 'opticaldisc'],
-        ['previous', 'backward.end'],
-        ['play', 'play'],
-        ['pause', 'pause'],
-        ['next', 'forward.end'],
-        ['volume', 'speaker.wave.2'],
-        ['show-window', 'eye'],
-        ['hide-window', 'eye.slash'],
-      ];
-      for (const [action, symbol] of cases) {
-        vi.mocked(nativeImage.createFromNamedImage).mockClear();
-        getMenuIcon(action);
-        expect(vi.mocked(nativeImage.createFromNamedImage)).toHaveBeenCalledWith(symbol, [-1, 0, 1]);
-      }
-    });
+  it('maps the window actions to the open and closed eye PNGs', () => {
+    Object.defineProperty(nativeTheme, 'shouldUseDarkColors', { value: false, configurable: true });
+    getMenuIcon('show-window');
+    expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
+      expect.stringContaining('tray/menu/light/eye.png')
+    );
+    getMenuIcon('hide-window');
+    expect(vi.mocked(nativeImage.createFromPath)).toHaveBeenCalledWith(
+      expect.stringContaining('tray/menu/light/eye-slash.png')
+    );
   });
 
-  describe('pre-Tahoe macOS - no icons', () => {
-    beforeEach(() => {
-      setPlatform('darwin');
-      vi.spyOn(process, 'getSystemVersion').mockReturnValue('15.2.0');
-    });
-
-    it('returns undefined on pre-Tahoe macOS', () => {
-      expect(getMenuIcon('about')).toBeUndefined();
-    });
-
-    it('does not call createFromPath or createFromNamedImage', () => {
-      getMenuIcon('about');
-      expect(vi.mocked(nativeImage.createFromPath)).not.toHaveBeenCalled();
-      expect(vi.mocked(nativeImage.createFromNamedImage)).not.toHaveBeenCalled();
-    });
+  it('returns undefined when the image is empty', () => {
+    vi.mocked(nativeImage.createFromPath).mockReturnValueOnce({
+      isEmpty: () => true,
+      resize: vi.fn(function (this: { isEmpty: () => boolean }) { return this; }),
+    } as unknown as Electron.NativeImage);
+    expect(getMenuIcon('about')).toBeUndefined();
   });
 });
 

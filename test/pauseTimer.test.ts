@@ -1,7 +1,7 @@
-// The tray and the macOS dock arm this timer on a pause and clear Now Playing
-// when it expires. cancel() and destroy() are separate for a reason: the
-// playback path cancels, and teardown on will-quit destroys, because an expiry
-// after teardown calls into a dock that no longer exists.
+// The tray arms this timer on a pause and clears Now Playing when it expires.
+// cancel() and destroy() are separate for a reason: the playback path cancels,
+// and teardown on will-quit destroys, because an expiry after teardown calls
+// into a tray that no longer exists.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createPauseTimer, createPauseEdgeTimer } from '../src/pauseTimer';
 

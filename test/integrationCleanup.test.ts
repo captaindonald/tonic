@@ -15,7 +15,6 @@ import { PlaybackState } from '../src/player';
 import type { IntegrationContext } from '../src/player';
 import { FakePlayer } from './mocks/player';
 import { quit } from './mocks/appLifecycle';
-import { setPlatform, restorePlatform } from './mocks/platform';
 
 const SRC_DIR = path.join(__dirname, '..', 'src');
 const INTEGRATIONS_DIR = path.join(SRC_DIR, 'integrations');
@@ -170,8 +169,8 @@ function findCleanupFaults(source: string): string[] {
 describe('player listener cleanup', () => {
   // A source sweep rather than a per-module behavioural test, so a new
   // integration directory is covered the moment it is added. Reaching every
-  // module behaviourally would mean mocking dbus, discord-rpc and three
-  // platforms; this catches the omission the same way and cannot go stale.
+  // module behaviourally would mean mocking dbus and discord-rpc; this catches
+  // the omission the same way and cannot go stale.
   describe('every registration has a matching removal', () => {
     for (const file of playerConsumerFiles()) {
       const relative = path.relative(path.join(__dirname, '..'), file);
@@ -359,67 +358,6 @@ describe('player listener cleanup', () => {
       'main.ts calls initTrayStateManager() as a statement, discarding its teardown closure',
     ).toBe(false);
     expect(source).toMatch(/app\.on\(\s*'will-quit'\s*,\s*teardownTrayState\s*\)/);
-  });
-});
-
-describe('macos-dock cleanup', () => {
-  let player: FakePlayer;
-  let setMenu: ReturnType<typeof vi.fn>;
-
-  beforeEach(async () => {
-    vi.useFakeTimers();
-    vi.mocked(app.on).mockClear();
-
-    setPlatform('darwin');
-
-    setMenu = vi.fn();
-    (app as unknown as { dock: { setMenu: typeof setMenu } }).dock = { setMenu };
-
-    player = new FakePlayer();
-    const dock = await import('../src/integrations/macos-dock');
-    dock.init({ player, getMainWindow: () => null } as IntegrationContext);
-  });
-
-  afterEach(() => {
-    restorePlatform();
-    delete (app as unknown as { dock?: unknown }).dock;
-    vi.useRealTimers();
-  });
-
-  it('registers listeners on init', () => {
-    expect(player.listenerCount('nowPlayingItemDidChange')).toBe(1);
-    expect(player.listenerCount('playbackStateDidChange')).toBe(1);
-    expect(player.listenerCount('playbackTimeDidChange')).toBe(1);
-  });
-
-  it('removes every listener on will-quit', () => {
-    quit();
-
-    expect(player.eventNames()).toEqual([]);
-  });
-
-  it('runs no handler for an event emitted after will-quit', () => {
-    quit();
-    const before = setMenu.mock.calls.length;
-
-    player.emitNowPlaying({ name: 'Blue Monday', artistName: 'New Order' });
-    player.emitPlaybackState(PlaybackState.Playing);
-    player.setPositionUs(1_000_000);
-
-    expect(setMenu.mock.calls.length).toBe(before);
-  });
-
-  it('cannot fire the pause timer after will-quit', () => {
-    // Playing then paused arms the 30 second timer, whose expiry rebuilds the
-    // dock menu. Quitting has to destroy it or it fires into a torn-down dock.
-    player.emitPlaybackState(PlaybackState.Playing);
-    player.emitPlaybackState(PlaybackState.Paused);
-
-    quit();
-    const before = setMenu.mock.calls.length;
-    vi.advanceTimersByTime(60_000);
-
-    expect(setMenu.mock.calls.length).toBe(before);
   });
 });
 
