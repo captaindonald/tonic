@@ -298,7 +298,7 @@ export function disable(): void {
 export function init(ctx: IntegrationContext): void {
   const { player } = ctx;
   playerRef = player;
-  discordLog.info('discord presence module initialised');
+  discordLog.info('discord presence module initialized');
 
   client = createClient(player);
 

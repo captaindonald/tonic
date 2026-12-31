@@ -12,8 +12,8 @@ type ScopedLog = ReturnType<typeof log.scope>;
  *
  * The parsed URL reaches the browser, not the string that came in. Chromium
  * re-parses the argument with its own parser, so passing the raw string would
- * open a URL that nothing checked. Normalisation is the cost: percent-encoding
- * is canonicalised, a default port is dropped, an IDN host is punycoded and dot
+ * open a URL that nothing checked. Normalization is the cost: percent-encoding
+ * is canonicalized, a default port is dropped, an IDN host is punycoded and dot
  * segments are resolved. For an http(s) URL each of those names the same
  * resource.
  *

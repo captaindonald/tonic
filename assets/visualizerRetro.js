@@ -1,5 +1,5 @@
 // Retro 3D renderer for the full-window visualizer: glowing ribbons traced
-// from the waveform, carried outwards by a zooming, swirling feedback buffer,
+// from the waveform, carried outward by a zooming, swirling feedback buffer,
 // in the additive-glow style of early-2000s desktop music visualizers.
 // assets/visualizer.js owns the audio and the overlay; this file only draws.
 //
@@ -14,7 +14,7 @@
   // The feedback buffer starts at the window's native resolution, so a 5K
   // screen gets 5K detail; every size below is in buffer pixels, so the look
   // is the same at any resolution, only sharper. A GPU that cannot hold
-  // MIN_FPS steps the buffer down towards FLOOR_PIXELS (about 1080p, where it
+  // MIN_FPS steps the buffer down toward FLOOR_PIXELS (about 1080p, where it
   // was capped before) and stretches it to fit.
   var FLOOR_PIXELS = 2200000;
   var MIN_FPS = 45;

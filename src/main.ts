@@ -38,7 +38,7 @@ const SPLASH_HEIGHT_PX = 400;
 const MAIN_WINDOW_WIDTH_PX = 1280;
 const MAIN_WINDOW_HEIGHT_PX = 800;
 
-// --- Logging: initialise before anything else ---
+// --- Logging: initialize before anything else ---
 log.initialize();
 log.transports.file.level = 'info';
 log.transports.console.level = app.isPackaged ? false : 'debug';
@@ -69,7 +69,7 @@ app.commandLine.appendSwitch('disable-features', 'MediaSessionService,WaylandWpC
 // Set the XDG desktop name so GetXdgAppId() returns 'tonic' and
 // GetPossiblyOverriddenApplicationName() can read Name= from tonic.desktop.
 // Pairs with the AudioServiceOutOfProcess switch above: without both, the
-// PulseAudio stream is labelled "Chromium" and no PULSE_PROP_* override helps.
+// PulseAudio stream is labeled "Chromium" and no PULSE_PROP_* override helps.
 app.setDesktopName('tonic.desktop');
 mainLog.info('Chromium switches applied');
 
@@ -319,23 +319,23 @@ function createMainWindow(ses: Electron.Session): { win: BrowserWindow; winReady
   // page. The poll starts at the first in-page navigation, which is where the
   // SPA takes over rendering, and a timeout shows the window regardless so a
   // selector Apple has renamed delays the launch instead of blocking it.
-  let pollCancelled = false;
+  let pollCanceled = false;
   const winReady = Promise.race([
     new Promise<void>(resolve => {
       win.webContents.once('did-navigate-in-page', () => {
         const poll = () => {
-          if (pollCancelled) return;
+          if (pollCanceled) return;
           const selector = getService(getMusicService()).contentReadySelector;
           win.webContents.executeJavaScript(contentReadyProbeScript(selector))
-            .then(ready => { if (ready) resolve(); else if (!pollCancelled) setTimeout(poll, CONTENT_READY_POLL_MS); })
-            .catch(() => { if (!pollCancelled) setTimeout(poll, CONTENT_READY_POLL_MS); });
+            .then(ready => { if (ready) resolve(); else if (!pollCanceled) setTimeout(poll, CONTENT_READY_POLL_MS); })
+            .catch(() => { if (!pollCanceled) setTimeout(poll, CONTENT_READY_POLL_MS); });
         };
         poll();
       });
     }),
     new Promise<void>(resolve => setTimeout(resolve, CONTENT_READY_TIMEOUT_MS)),
   ]);
-  winReady.then(() => { pollCancelled = true; });
+  winReady.then(() => { pollCanceled = true; });
 
   return { win, winReady };
 }
@@ -558,7 +558,7 @@ function setupContentHandlers(win: BrowserWindow, player: Player, markCssReady: 
 
     if (firstLoad) {
       // Integration failures are contained for the same reason: markCssReady()
-      // below is the only thing that dismisses the splash. Each initialiser is
+      // below is the only thing that dismisses the splash. Each initializer is
       // its own step, so a throw from one cannot cancel the rest for the
       // lifetime of the process.
       runSteps([
@@ -575,7 +575,7 @@ function setupContentHandlers(win: BrowserWindow, player: Player, markCssReady: 
           const teardownTrayState = initTrayStateManager(player, appTray);
           app.on('will-quit', teardownTrayState);
         }],
-      ], (name, e) => mainLog.error(`integration initialisation failed: ${name}:`, e));
+      ], (name, e) => mainLog.error(`integration initialization failed: ${name}:`, e));
 
       markCssReady();
     }

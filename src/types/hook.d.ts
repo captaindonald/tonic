@@ -1,9 +1,9 @@
 // Ambient type declarations for the renderer-injected hook scripts.
 // assets/musicKitHook.js defines window.__sidra, window.__sidraHookedMk, and
-// window.AMWrapper at runtime. These declarations formalise that contract so
+// window.AMWrapper at runtime. These declarations formalize that contract so
 // TypeScript can reference the shapes from preload and test code.
 //
-// One of three artefacts that define the same contract, with the hook itself and
+// One of three artifacts that define the same contract, with the hook itself and
 // src/preload.ts. The preload builds both allowlists from the unions below, so
 // tsc holds those two together. The hook is plain JavaScript and is never type
 // checked, so the contract tests read it off disk instead.

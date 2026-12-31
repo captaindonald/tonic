@@ -89,7 +89,7 @@ const NOW_PLAYING_FIELD_VALIDATORS = {
   sourceHost: (field: unknown) => typeof field === 'string' && getServiceByHost(field) !== undefined,
 } satisfies Record<keyof NowPlayingPayload, FieldValidator>;
 
-function sanitiseNowPlayingPayload(value: unknown): NowPlayingPayload | null {
+function sanitizeNowPlayingPayload(value: unknown): NowPlayingPayload | null {
   if (!isRecord(value)) return null;
   const validators: Record<string, FieldValidator> = NOW_PLAYING_FIELD_VALIDATORS;
   const fields = Object.entries(value).filter(([field, fieldValue]) => {
@@ -273,13 +273,13 @@ export class Player extends TypedEmitter<PlayerEvents> {
       this.emit('nowPlayingItemDidChange', payload);
       return;
     }
-    const sanitised = sanitiseNowPlayingPayload(payload);
-    if (sanitised === null) {
+    const sanitized = sanitizeNowPlayingPayload(payload);
+    if (sanitized === null) {
       playerLog.warn('nowPlayingItemDidChange: invalid metadata payload');
       return;
     }
-    playerLog.debug('nowPlayingItemDidChange:', sanitised);
-    this.emit('nowPlayingItemDidChange', sanitised);
+    playerLog.debug('nowPlayingItemDidChange:', sanitized);
+    this.emit('nowPlayingItemDidChange', sanitized);
   }
 
   handlePlaybackTimeDidChange(payload: number): void {

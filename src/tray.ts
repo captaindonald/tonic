@@ -23,7 +23,7 @@ const iconsDir = getAssetPath('assets', 'icons');
 const menuIconsDir = path.join(iconsDir, 'tray', 'menu');
 
 // Every action a menu item can carry an icon for. The map below is typed
-// against it, so a key without a PNG fails tsc, and a misspelt call site fails
+// against it, so a key without a PNG fails tsc, and a misspelled call site fails
 // at the call rather than rendering an iconless row.
 export type MenuIconKey =
   | 'about'
@@ -104,7 +104,7 @@ function escapePango(text: string): string {
  * Electron escapes labels only partially for GTK/Pango and leaves a bare `&`,
  * which Pango reads as the start of a markup entity and then rejects the label.
  */
-export function sanitiseLinuxLabel(text: string): string {
+export function sanitizeLinuxLabel(text: string): string {
   return text.replace(/&/g, '\uFF06');
 }
 
@@ -112,7 +112,7 @@ export function sanitiseLinuxLabel(text: string): string {
  * Shortens a track, artist or album name for a menu row. The text is first cut
  * at the opening bracket of a trailing qualifier such as "(Remastered 2011)",
  * which carries little for the reader and consumes the whole row, then
- * ellipsised at maxLength so one long title cannot stretch the menu.
+ * ellipsized at maxLength so one long title cannot stretch the menu.
  */
 export function truncateMenuLabel(text: string, maxLength = 32): string {
   const splitIndex = text.search(/[([]/);
@@ -431,7 +431,7 @@ function buildZoomSubmenu(ctx: SubmenuContext & { applyZoom: ((factor: number) =
 }
 
 /**
- * Artwork icon for the track row. One size is enough: libdbusmenu serialises a
+ * Artwork icon for the track row. One size is enough: libdbusmenu serializes a
  * single image and the host shell rescales it.
  */
 function buildArtworkIcon(artworkPath: string | null): Electron.NativeImage | undefined {
@@ -442,11 +442,11 @@ function buildArtworkIcon(artworkPath: string | null): Electron.NativeImage | un
 
 /**
  * One disabled metadata row. The label is user content Apple supplies, so it
- * goes through sanitiseLinuxLabel to keep Pango from reading it as markup.
+ * goes through sanitizeLinuxLabel to keep Pango from reading it as markup.
  */
 function buildMetadataItem(text: string, icon: Electron.NativeImage | undefined): Electron.MenuItemConstructorOptions {
   return {
-    label: sanitiseLinuxLabel(truncateMenuLabel(text)),
+    label: sanitizeLinuxLabel(truncateMenuLabel(text)),
     enabled: false,
     ...(icon ? { icon } : {}),
   };

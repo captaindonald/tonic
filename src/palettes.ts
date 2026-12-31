@@ -1,6 +1,6 @@
 // Pure module: no electron imports so tests can exercise it directly.
 //
-// Bundled theme palettes. Each palette maps an upstream colour scheme
+// Bundled theme palettes. Each palette maps an upstream color scheme
 // onto the 12 semantic slots consumed by src/themeTemplate.ts. Shades
 // marked "derived" have no upstream equivalent and are interpolated to
 // fit the slot's role.
@@ -11,7 +11,7 @@
 // - text and subtext0 reach 4.5:1 against base once the template applies
 //   its alpha. Catppuccin Latte holds its shipped 4.37:1 instead.
 //
-// Upstream palettes (colour values only; palettes are not creative
+// Upstream palettes (color values only; palettes are not creative
 // works, attribution given as a courtesy):
 // - Catppuccin (Mocha/Latte)  https://github.com/catppuccin/palette      MIT
 // - Dracula                   https://github.com/dracula/dracula-theme   MIT
@@ -22,7 +22,7 @@
 // - Solarized                 https://github.com/altercation/solarized   MIT
 // - Tokyo Night (Night/Day)   https://github.com/enkia/tokyo-night-vscode-theme  MIT
 
-import type { SchemeColours, ThemeDefinition } from './themeTemplate';
+import type { SchemeColors, ThemeDefinition } from './themeTemplate';
 
 interface BundledTheme extends ThemeDefinition {
   name: BundledThemeName;
@@ -47,8 +47,8 @@ export type BundledThemeName =
 export type ThemeName = 'apple-music' | BundledThemeName | 'custom' | 'custom-theme';
 
 // Dracula defines no official light scheme; the dark palette serves both
-// colour schemes, matching how Dracula presents everywhere else.
-const draculaDark: SchemeColours = {
+// color schemes, matching how Dracula presents everywhere else.
+const draculaDark: SchemeColors = {
   base: '#282a36',
   mantle: '#21222c',
   crust: '#191a21',

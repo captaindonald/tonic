@@ -102,9 +102,9 @@ describe('openExternalUrl refusals', () => {
   });
 });
 
-describe('openExternalUrl normalisation', () => {
+describe('openExternalUrl normalization', () => {
   // Chromium re-parses whatever string it is given, so the checked URL and the
-  // opened URL must be the same object. Each row is an input whose re-serialised
+  // opened URL must be the same object. Each row is an input whose re-serialized
   // form differs from the caller's string: if the raw string were passed on, the
   // assertion reads back the input instead.
   it.each([

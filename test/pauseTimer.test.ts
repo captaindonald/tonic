@@ -25,7 +25,7 @@ describe('createPauseTimer', () => {
     expect(onExpiry).toHaveBeenCalledOnce();
   });
 
-  it('does not call onExpiry if cancelled before timeout', () => {
+  it('does not call onExpiry if canceled before timeout', () => {
     const onExpiry = vi.fn();
     const timer = createPauseTimer(1000, onExpiry);
 

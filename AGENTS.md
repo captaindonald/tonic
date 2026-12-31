@@ -32,7 +32,7 @@ Before a pull request, run `just lint`, `just test`, and `just validate`. GitHub
 
 ## Style
 
-- Write American English. Older comments and names use British spelling (`SchemeColours`). Change those only when you change the code around them.
+- Write American English, in comments and names too. Sidra uses British spelling, so adapt what you take over from it. Leave names that belong to others, such as `AnalyserNode` and GitHub's `cancelled`.
 - Keep the internal names that say `sidra`: the `__sidra` objects, `sidra:command`, the `SIDRA_*` variables, `persist:sidra`, and the file names. The [overview](docs/ARCHITECTURE.md#overview) says why.
 - Use comments to explain why, not what.
 - TypeScript is `strict`. Don't use `any`, `@ts-ignore`, or `@ts-expect-error` in `src/`. Declare what castLabs' types leave out in `src/types/electron.d.ts` instead of casting.

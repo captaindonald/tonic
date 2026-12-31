@@ -254,7 +254,7 @@
       const { channel, args } = event.data;
       const method = channel.replace('player:', '');
       if (!COMMANDS.has(method)) {
-        console.warn(`[Sidra] blocked unrecognised command: "${method}"`);
+        console.warn(`[Sidra] blocked unrecognized command: "${method}"`);
         return;
       }
       // window.__sidra is the last thing attachToInstance() assigns, and this
@@ -391,7 +391,7 @@
           console.log('[Sidra] MusicKit re-hooked (instance replaced)');
         }
       } catch (_) {
-        // MusicKit.getInstance() may throw during re-initialisation; skip cycle
+        // MusicKit.getInstance() may throw during re-initialization; skip cycle
       }
     }, 5000);
   }, 500);

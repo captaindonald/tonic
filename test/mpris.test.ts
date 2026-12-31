@@ -313,7 +313,7 @@ describe('MPRIS metadata', () => {
 });
 
 // MusicKit never populates attributes.url on a library item, so a payload that
-// carries one is the catalogue case and without a fallback every library track
+// carries one is the catalog case and without a fallback every library track
 // reaches MPRIS with no xesam:url at all. getShareUrl() rebuilds it from the
 // playParams ids.
 describe('MPRIS xesam:url fallback', () => {

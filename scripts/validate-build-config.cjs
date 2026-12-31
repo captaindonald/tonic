@@ -20,7 +20,7 @@ function main() {
 
   // 2. Options electron-builder has dropped or renamed. Each error names the
   //    replacement, because a setting that is no longer read shows up only as
-  //    a package missing the behaviour it was meant to configure.
+  //    a package missing the behavior it was meant to configure.
   if (config.npmSkipBuildFromSource === false) {
     throw new Error("npmSkipBuildFromSource is deprecated; use buildDependenciesFromSource");
   }

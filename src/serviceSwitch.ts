@@ -24,7 +24,7 @@ export function initServiceSwitch(deps: { getTray: () => Tray | null; loadURL: (
 /**
  * Persist the service and navigate to it. The order is essential: the wedge
  * detector goes first because stopping its timer suppresses a skip-forward into
- * the page as it re-initialises, and the service is persisted before the tray
+ * the page as it re-initializes, and the service is persisted before the tray
  * menu and the URL are built, since both read it back.
  */
 export function switchService(id: MusicServiceId, targetUrl?: string): void {

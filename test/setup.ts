@@ -3,7 +3,7 @@
 import { vi } from 'vitest';
 
 // Mock electron modules - these are unavailable outside the Electron runtime.
-// Each test file can override specific behaviour via vi.mocked().
+// Each test file can override specific behavior via vi.mocked().
 vi.mock('electron', () => ({
   app: {
     getName: () => 'Sidra',

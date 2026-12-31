@@ -167,9 +167,9 @@ function findCleanupFaults(source: string): string[] {
 }
 
 describe('player listener cleanup', () => {
-  // A source sweep rather than a per-module behavioural test, so a new
+  // A source sweep rather than a per-module behavioral test, so a new
   // integration directory is covered the moment it is added. Reaching every
-  // module behaviourally would mean mocking dbus and discord-rpc; this catches
+  // module behaviorally would mean mocking dbus and discord-rpc; this catches
   // the omission the same way and cannot go stale.
   describe('every registration has a matching removal', () => {
     for (const file of playerConsumerFiles()) {

@@ -7,7 +7,7 @@ import type { IntegrationContext } from '../src/player';
 type WedgeDetector = typeof import('../src/wedgeDetector');
 
 // Every listener and counter in the module is module-scoped, and init() now
-// refuses a second call, so a shared instance cannot be re-initialised between
+// refuses a second call, so a shared instance cannot be re-initialized between
 // tests. Each test takes its own copy instead.
 async function loadWedgeDetector(): Promise<WedgeDetector> {
   vi.resetModules();
@@ -157,7 +157,7 @@ describe('wedgeDetector', () => {
   });
 
   it('ignores a second init so each listener is attached once', () => {
-    // Asserted on the emitter rather than through behaviour. The visible
+    // Asserted on the emitter rather than through behavior. The visible
     // symptoms of a duplicate init are masked: startTimer() returns early when
     // a timer already exists, and the duplicated writes to lastAdvanceTime and
     // skipAttempts are idempotent. Counting registrations is what actually

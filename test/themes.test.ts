@@ -61,7 +61,7 @@ function chromePlayerFill(block: string): string {
 function parseHex(value: string): Rgb {
   const match = CSS_HEX_RE.exec(value);
   if (match === null) {
-    throw new Error(`${value} is not a six-digit hex colour`);
+    throw new Error(`${value} is not a six-digit hex color`);
   }
   return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)];
 }
@@ -69,7 +69,7 @@ function parseHex(value: string): Rgb {
 function parseRgba(value: string): { rgb: Rgb; alpha: number } {
   const match = CSS_RGBA_RE.exec(value);
   if (match === null) {
-    throw new Error(`${value} is not an rgba() colour`);
+    throw new Error(`${value} is not an rgba() color`);
   }
   return {
     rgb: [Number(match[1]), Number(match[2]), Number(match[3])],
@@ -77,7 +77,7 @@ function parseRgba(value: string): { rgb: Rgb; alpha: number } {
   };
 }
 
-/** Paints a translucent colour over an opaque one. */
+/** Paints a translucent color over an opaque one. */
 function composite(fg: Rgb, alpha: number, bg: Rgb): Rgb {
   return [
     fg[0] * alpha + bg[0] * (1 - alpha),
@@ -114,7 +114,7 @@ describe('palettes', () => {
     }
   });
 
-  it('defines every slot as a six-digit lowercase hex colour', () => {
+  it('defines every slot as a six-digit lowercase hex color', () => {
     for (const theme of BUNDLED_THEMES) {
       for (const scheme of [theme.dark, theme.light]) {
         for (const [slot, value] of Object.entries(scheme)) {
@@ -124,7 +124,7 @@ describe('palettes', () => {
     }
   });
 
-  // themeLabel takes a ThemeName, so a misspelt name fails tsc rather than
+  // themeLabel takes a ThemeName, so a misspelled name fails tsc rather than
   // rendering as Apple Music; there is no unknown-name case left to check.
   it('resolves labels for bundled, custom, and apple-music names', () => {
     expect(themeLabel('catppuccin')).toBe('Catppuccin');
@@ -188,17 +188,17 @@ describe('buildThemeCss', () => {
       const darkCss = mediaBlock(css, 'prefers-color-scheme: dark');
       const lightCss = mediaBlock(css, 'prefers-color-scheme: light');
       const schemeBlocks = [
-        { block: darkCss, colours: theme.dark },
-        { block: lightCss, colours: theme.light },
+        { block: darkCss, colors: theme.dark },
+        { block: lightCss, colors: theme.light },
       ];
 
       // Both sides come from the palette, so a slot change cannot drift past
       // this test.
       it('paints the scrollbar thumb and track from the palette', () => {
-        for (const { block, colours } of schemeBlocks) {
+        for (const { block, colors } of schemeBlocks) {
           expect(scrollbarColor(block)).toEqual({
-            thumb: colours.surface1,
-            track: colours.mantle,
+            thumb: colors.surface1,
+            track: colors.mantle,
           });
         }
       });
@@ -208,11 +208,11 @@ describe('buildThemeCss', () => {
       // reads the first match, so a resolved value here proves the root element
       // still reaches one despite the lower specificity.
       it('resolves the accent variables from the * block', () => {
-        for (const { block, colours } of schemeBlocks) {
-          expect(cssVar(block, 'keyColor')).toBe(colours.accent);
-          expect(cssVar(block, 'keyColor-rollover')).toBe(colours.accentHover);
-          expect(cssVar(block, 'musicKeyColor')).toBe(colours.accent);
-          expect(cssVar(block, 'selectionColor')).toBe(colours.accent);
+        for (const { block, colors } of schemeBlocks) {
+          expect(cssVar(block, 'keyColor')).toBe(colors.accent);
+          expect(cssVar(block, 'keyColor-rollover')).toBe(colors.accentHover);
+          expect(cssVar(block, 'musicKeyColor')).toBe(colors.accent);
+          expect(cssVar(block, 'selectionColor')).toBe(colors.accent);
         }
       });
 
@@ -242,7 +242,7 @@ describe('buildThemeCss', () => {
   }
 });
 
-// buildThemeCss() renders one template and schemeBlock() takes a SchemeColours
+// buildThemeCss() renders one template and schemeBlock() takes a SchemeColors
 // record with no theme name in it, so every palette emits the same selectors,
 // properties, and section labels; only the values differ. The checks below read
 // selectors and property names alone, so one generated stylesheet answers for
