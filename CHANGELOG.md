@@ -10,6 +10,8 @@ Tonic split off from [Sidra](https://github.com/wimpysworld/sidra) after version
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
 Tonic gains a visualizer, and from here on supports only Arch Linux and distributions based on it.
 
 ### Added
@@ -74,6 +76,7 @@ The first version of Tonic, based on Sidra 0.4.1.
 
 - Pages scroll more smoothly. The volume control no longer holds up scrolling everywhere else on the page ([#4](https://github.com/captaindonald/tonic/issues/4)).
 
-[Unreleased]: https://github.com/captaindonald/tonic/compare/0.4.3...HEAD
+[Unreleased]: https://github.com/captaindonald/tonic/compare/0.5.0...HEAD
+[0.5.0]: https://github.com/captaindonald/tonic/compare/0.4.3...0.5.0
 [0.4.3]: https://github.com/captaindonald/tonic/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/captaindonald/tonic/compare/0.4.1...0.4.2
