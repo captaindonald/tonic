@@ -76,6 +76,7 @@ const bootstrap = vi.hoisted(() => {
       silly: vi.fn(),
     },
     tray: {},
+    setSpellCheckerLanguages: vi.fn(),
   };
 });
 
@@ -106,8 +107,12 @@ vi.mock('electron', () => ({
     setApplicationMenu: vi.fn(),
   },
   session: {
-    defaultSession: { setUserAgent: vi.fn() },
+    defaultSession: {
+      setSpellCheckerLanguages: bootstrap.setSpellCheckerLanguages,
+      setUserAgent: vi.fn(),
+    },
     fromPartition: vi.fn(() => ({
+      setSpellCheckerLanguages: bootstrap.setSpellCheckerLanguages,
       clearData: vi.fn(() => Promise.resolve()),
       setUserAgent: vi.fn(),
       webRequest: { onBeforeSendHeaders: vi.fn() },
@@ -267,6 +272,8 @@ describe('main bootstrap', () => {
         sandbox: true,
       }),
     }));
+    // One empty list per session, or that session downloads a dictionary.
+    expect(bootstrap.setSpellCheckerLanguages.mock.calls).toEqual([[[]], [[]]]);
     expect(bootstrap.mainWindow.loadURL).toHaveBeenCalledWith(
       'https://music.apple.com/gb/new',
       { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36' },

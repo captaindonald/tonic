@@ -233,6 +233,12 @@ async function initSession(): Promise<Electron.Session> {
   // Clear stale service workers concurrently with Widevine CDM init - both are
   // independent async operations and navigation has not started yet.
   const ses = session.fromPartition('persist:sidra');
+  // Nothing in the app checks spelling, but a session with a spelling language
+  // set downloads that dictionary from Google on the first start, and
+  // setSpellCheckerEnabled(false) does not prevent it.
+  for (const target of [session.defaultSession, ses]) {
+    target.setSpellCheckerLanguages([]);
+  }
   await Promise.all([
     components.whenReady(),
     ses.clearData({
