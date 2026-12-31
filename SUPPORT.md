@@ -11,7 +11,7 @@ Tonic is a personal project, so there is no guaranteed help or response time. Th
 
 Use the [bug report](../../issues/new?template=bug_report.yml) form. Say what you did, what you expected, what happened instead, and which version you use. **About Tonic** in the tray menu shows the version.
 
-The log contains the pages you opened and the songs sent to Last.fm. Remove what you don't want to share before you post it.
+The log contains the pages you opened, and sometimes songs you played. Remove what you don't want to share before you post it.
 
 ## Suggest a feature
 

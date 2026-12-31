@@ -4,12 +4,11 @@ import log from 'electron-log/main';
 import { getTrayStrings, type TrayStrings } from './i18n';
 import { getAssetPath, getProductInfo } from './paths';
 import { Player, isTerminalPlaybackState, type NowPlayingPayload } from './player';
-import { getNotificationsEnabled, setNotificationsEnabled, getDiscordEnabled, setDiscordEnabled, getLastfmEnabled, setLastfmEnabled, getLastfmSessionKey, getLastfmUsername, setTheme, getStartPage, setStartPage, getZoomFactor, setZoomFactor, getCloseToTrayEnabled, setCloseToTrayEnabled, getVisualizerStripEnabled, getVisualizerStyle, getMusicService, getClassicalStartPage, setClassicalStartPage } from './config';
+import { getNotificationsEnabled, setNotificationsEnabled, getDiscordEnabled, setDiscordEnabled, setTheme, getStartPage, setStartPage, getZoomFactor, setZoomFactor, getCloseToTrayEnabled, setCloseToTrayEnabled, getVisualizerStripEnabled, getVisualizerStyle, getMusicService, getClassicalStartPage, setClassicalStartPage } from './config';
 import { showAboutWindow } from './aboutWindow';
 import { BUNDLED_THEMES, themeLabel } from './palettes';
 import { applyTheme, hasCustomCss, hasCustomTheme, resolveTheme } from './theme';
 import { enable as enableDiscord, disable as disableDiscord } from './integrations/discord-presence';
-import { enable as enableLastfm, disable as disableLastfm, startAuth as startLastfmAuth, disconnect as disconnectLastfm, isConfigured as isLastfmConfigured } from './integrations/lastfm';
 import { downloadArtwork } from './artwork';
 import { sendCommand } from './commandBridge';
 import { openVisualizer, setVisualizerFullWindowStyle, setVisualizerStrip } from './visualizer';
@@ -31,7 +30,6 @@ export type MenuIconKey =
   | 'start-page'
   | 'notifications'
   | 'discord'
-  | 'lastfm'
   | 'style'
   | 'zoom'
   | 'quit'
@@ -55,7 +53,6 @@ const menuIconFileMap: Record<MenuIconKey, string> = {
   'start-page': 'music',
   'notifications': 'bell',
   'discord': 'discord',
-  'lastfm': 'lastfm',
   'style': 'palette',
   'zoom': 'expand',
   'quit': 'eject',
@@ -220,7 +217,6 @@ interface ToggleSubmenuOptions {
   set: (value: boolean) => void;
   onEnable?: () => void;
   onDisable?: () => void;
-  extraItems?: Electron.MenuItemConstructorOptions[];
 }
 
 /**
@@ -230,7 +226,7 @@ interface ToggleSubmenuOptions {
  */
 function buildToggleSubmenu(options: ToggleSubmenuOptions, ctx: SubmenuContext): Electron.MenuItemConstructorOptions {
   const { strings, refresh } = ctx;
-  const { label, iconKey, get, set, onEnable, onDisable, extraItems } = options;
+  const { label, iconKey, get, set, onEnable, onDisable } = options;
   const enabled = get();
   const icon = getMenuIcon(iconKey);
   return {
@@ -249,7 +245,6 @@ function buildToggleSubmenu(options: ToggleSubmenuOptions, ctx: SubmenuContext):
         checked: !enabled,
         click: () => { set(false); onDisable?.(); refresh(); },
       },
-      ...(extraItems ?? []),
     ],
   };
 }
@@ -284,42 +279,6 @@ function buildDiscordSubmenu(ctx: SubmenuContext): Electron.MenuItemConstructorO
     set: setDiscordEnabled,
     onEnable: enableDiscord,
     onDisable: disableDiscord,
-  }, ctx);
-}
-
-function buildLastfmSubmenu(ctx: SubmenuContext): Electron.MenuItemConstructorOptions {
-  const { strings, refresh } = ctx;
-  const connected = !!getLastfmSessionKey();
-
-  // Not yet linked: a single, obvious call to action that opens the browser
-  // approval flow. No API keys or configuration for the user to deal with.
-  if (!connected) {
-    const icon = getMenuIcon('lastfm');
-    return {
-      label: 'Last.fm',
-      ...(icon ? { icon } : {}),
-      submenu: [
-        {
-          label: strings.lastfmConnect,
-          click: () => { setLastfmEnabled(true); startLastfmAuth(refresh); refresh(); },
-        },
-      ],
-    };
-  }
-
-  const username = getLastfmUsername();
-  return buildToggleSubmenu({
-    label: 'Last.fm',
-    iconKey: 'lastfm',
-    get: getLastfmEnabled,
-    set: setLastfmEnabled,
-    onEnable: enableLastfm,
-    onDisable: disableLastfm,
-    extraItems: [
-      { type: 'separator' },
-      { label: `✓ ${username}`, enabled: false },
-      { label: strings.lastfmDisconnect, click: () => { disconnectLastfm(); refresh(); } },
-    ],
   }, ctx);
 }
 
@@ -554,7 +513,6 @@ function buildContextMenu(tray: Tray): Menu {
     buildCloseToTraySubmenu(ctx),
     buildNotificationsSubmenu(ctx),
     buildDiscordSubmenu(ctx),
-    ...(isLastfmConfigured() ? [buildLastfmSubmenu(ctx)] : []),
     buildStyleSubmenu(ctx),
     buildVisualizerSubmenu(ctx),
     buildZoomSubmenu({ ...ctx, applyZoom: applyZoomCallback }),

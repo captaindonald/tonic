@@ -234,9 +234,9 @@ export class Player extends TypedEmitter<PlayerEvents> {
   private _state = 0;
 
   /**
-   * Current playback state, for callers that must read it outside an event.
-   * The Last.fm scrobble timer is wall-clock, so it re-reads this at submission
-   * time to confirm the play is still live and the playhead has advanced.
+   * Current playback state, for callers that must read it outside an event. The
+   * stall detector polls it from a timer, and the Discord entry is sent a moment
+   * after the event that led to it.
    */
   playbackSnapshot(): PlaybackSnapshot {
     return { isPlaying: this._isPlaying, positionUs: this._positionUs, state: this._state };

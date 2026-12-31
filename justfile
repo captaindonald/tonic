@@ -6,9 +6,8 @@ default:
 install:
     npm install
 
-# Build TypeScript to dist/ (writes the Last.fm credentials too, as npx tsc fires no npm hook)
+# Build TypeScript to dist/
 build:
-    node scripts/inject-lastfm-credentials.cjs
     npx tsc
 
 # Run the app (builds first)

@@ -37,9 +37,6 @@ build() {
   # npm install does not reliably fetch the Electron binary; make sure it exists
   # before electron-builder packages it.
   node node_modules/electron/install.js
-  # Writes an empty Last.fm credentials file when the CI env vars are unset, which
-  # is the correct state for a personal build (the feature stays inert).
-  node scripts/inject-lastfm-credentials.cjs
   npx tsc
   # `dir` leaves the app unpacked, which is all a native package needs.
   npx electron-builder --linux dir

@@ -20,14 +20,6 @@ import {
 
 const configLog = log.scope('config');
 
-export interface PendingScrobble {
-  artist: string;
-  track: string;
-  timestamp: number;
-  album?: string;
-  durationSec?: number;
-}
-
 interface StoreSchema {
   storefront: string;
   language: string | null;
@@ -37,10 +29,6 @@ interface StoreSchema {
   'visualizer.strip': boolean;
   'visualizer.style': VisualizerStyle;
   'visualizer.delayMs': number;
-  'lastfm.enabled': boolean;
-  'lastfm.sessionKey': string | null;
-  'lastfm.username': string | null;
-  'lastfm.pendingScrobbles': PendingScrobble[];
   theme: ThemeName;
   startPage: MusicStartPageId | 'last';
   lastPageUrl: string;
@@ -145,76 +133,6 @@ export function getDiscordEnabled(): boolean {
 
 export function setDiscordEnabled(enabled: boolean): void {
   setConfigValue('discord.enabled', enabled);
-}
-
-export function getLastfmEnabled(): boolean {
-  return getConfigValue('lastfm.enabled', false);
-}
-
-export function setLastfmEnabled(enabled: boolean): void {
-  setConfigValue('lastfm.enabled', enabled);
-}
-
-export function getLastfmSessionKey(): string | null | undefined {
-  return getConfigValueOptional('lastfm.sessionKey');
-}
-
-export function getLastfmUsername(): string | null | undefined {
-  return getConfigValueOptional('lastfm.username');
-}
-
-export function setLastfmSession(sessionKey: string, username: string): void {
-  store.set('lastfm.sessionKey', sessionKey);
-  store.set('lastfm.username', username);
-  configLog.info('lastfm session set for user:', username);
-}
-
-export function clearLastfmSession(): void {
-  store.set('lastfm.sessionKey', null);
-  store.set('lastfm.username', null);
-  configLog.info('lastfm session cleared');
-}
-
-/**
- * The store is hand-editable JSON on disk, so every field is checked, optional
- * ones included: `flushPendingScrobbles()` stringifies whatever survives into
- * one batch, and Last.fm refuses the batch whole, so a single malformed entry
- * costs every queued play. The ranges match what the integration produces - a
- * Unix second and a rounded track length, both positive integers. A second later
- * than now is refused because Last.fm ignores such a scrobble without an API
- * error, so the flush reads success and drops the batch with the valid plays in it.
- */
-function isPendingScrobble(value: unknown): value is PendingScrobble {
-  if (typeof value !== 'object' || value === null) return false;
-  const entry = value as Partial<PendingScrobble>;
-  return typeof entry.artist === 'string' && entry.artist.length > 0
-    && typeof entry.track === 'string' && entry.track.length > 0
-    && typeof entry.timestamp === 'number'
-    && Number.isInteger(entry.timestamp) && entry.timestamp > 0
-    && entry.timestamp <= Math.floor(Date.now() / 1000)
-    && (entry.album === undefined || typeof entry.album === 'string')
-    && (entry.durationSec === undefined
-      || (typeof entry.durationSec === 'number'
-        && Number.isInteger(entry.durationSec) && entry.durationSec > 0));
-}
-
-export function getPendingScrobbles(): PendingScrobble[] {
-  const stored: unknown = getConfigValue('lastfm.pendingScrobbles', []);
-  if (!Array.isArray(stored)) {
-    configLog.warn('lastfm.pendingScrobbles is not an array - discarding');
-    return [];
-  }
-  const entries = stored.filter(isPendingScrobble);
-  if (entries.length !== stored.length) {
-    // Never log the dropped entries: track titles are the user's listening history.
-    configLog.warn('lastfm.pendingScrobbles dropped malformed entries:', stored.length - entries.length);
-  }
-  return entries;
-}
-
-export function setPendingScrobbles(entries: PendingScrobble[]): void {
-  store.set('lastfm.pendingScrobbles', entries);
-  configLog.info('lastfm.pendingScrobbles set, queued:', entries.length);
 }
 
 export function getTheme(): ThemeName {

@@ -22,7 +22,6 @@ Before a pull request, run `just lint`, `just test`, and `just validate`. GitHub
 
 - Keep personal details out of files, comments, commit messages, pull requests, and pictures: names, email addresses, home folders, host names, someone's hardware or setup, and other projects.
 - Take screenshots signed out, with a fresh settings folder.
-- Never commit `assets/lastfm-credentials.json`. It contains a secret.
 - Use GitHub's own runners only. On a self-hosted runner, a stranger's pull request could run code on that machine.
 
 ## Scope
@@ -60,7 +59,6 @@ Before a pull request, run `just lint`, `just test`, and `just validate`. GitHub
 - Create notifications with `createNotification()` and expect `null`. A direct `new Notification()` can freeze the window for 100 seconds. `Notification.isSupported()` always says `false` here.
 - Add and remove theme stylesheets only through `enqueueThemeCssOp()` and `insertAndTrack()`.
 - Read and write settings only through `src/config.ts`. Put defaults into its functions, not into the store.
-- Don't add timers that repeat failed Last.fm requests, and don't send a play again that Last.fm has refused.
 - Remove listeners and timers on `will-quit`. Listeners therefore need a name. `test/integrationCleanup.test.ts` checks this.
 - Keep `src/itms.ts`, `src/musicService.ts`, and `src/customTheme.ts` free of Electron imports, so that tests can load them directly.
 
@@ -87,6 +85,5 @@ Before a pull request, run `just lint`, `just test`, and `just validate`. GitHub
 - Use the real `src/config.ts`. `test/setup.ts` only replaces the store beneath it.
 - Shared fakes are in `test/mocks/`. The paths in `storefront-deps.ts` are relative to that folder, because Vitest moves `vi.mock()` to the top of the file it is in.
 - A fake for a function that returns a promise has to return one too. Otherwise the code under test stops at `.catch()` without an error.
-- Load the Last.fm integration with `loadLastfm()` from `test/lastfm.test.ts`. The module reads its credentials when it is loaded.
 - A fake library hides what an update changes. That's why `test/discordSocket.test.ts` uses the real Discord library, although it takes four seconds.
 - Tests can't show whether the installed app works. After changes to assets, packaging, or Electron, build the package and try it.

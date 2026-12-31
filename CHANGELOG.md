@@ -10,6 +10,10 @@ Tonic split off from [Sidra](https://github.com/wimpysworld/sidra) after version
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** Last.fm. Its menu only appeared in packages built with your own Last.fm API credentials. If you used it, choose **Last.fm** → **Disconnect** before you update, and remove Tonic under [Applications](https://www.last.fm/settings/applications) in your Last.fm settings. Then delete `assets/lastfm-credentials.json`, because Git no longer ignores it.
+
 ## [0.5.0] - 2026-12-31
 
 Tonic gains a visualizer, and from here on supports only Arch Linux and distributions based on it.

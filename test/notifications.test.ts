@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-// The notify stand-in mirrors the D-Bus daemon gate; 'record' mode is what this
-// file needs, because the integration attaches listeners and calls show() on
-// the object it gets back, and the tests read both.
+// The notify stand-in mirrors the D-Bus daemon gate and records what it builds:
+// the integration attaches listeners and calls show() on the object it gets
+// back, and the tests read both.
 import { FakeNotification, notifyFake, resetNotifyFake } from './mocks/notify';
 
 import { downloadArtwork } from '../src/artwork';
@@ -39,7 +39,7 @@ describe('notifications integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
-    resetNotifyFake('record');
+    resetNotifyFake();
     setNotificationsEnabled(true);
     player = new FakePlayer();
     init({ player, getMainWindow: () => null });

@@ -9,7 +9,6 @@ How Tonic works, and why it works that way. The [README](../README.md) explains 
 - [Events and commands](#events-and-commands)
 - [Media controls](#media-controls)
 - [Notifications](#notifications)
-- [Last.fm](#lastfm)
 - [Discord](#discord)
 - [Stuck songs](#stuck-songs)
 - [Tray](#tray)
@@ -34,8 +33,8 @@ Tonic opens Apple's web player in an [Electron](https://www.electronjs.org/) win
  MusicKit                                   player.ts
    |  events            ^  calls              |  checked, typed events
    v                    |                     v
- musicKitHook.js        |                   MPRIS, notifications, Last.fm,
-   |                    |                   Discord, tray, stall detector
+ musicKitHook.js        |                   MPRIS, notifications, Discord,
+   |                    |                   tray, stall detector
    |                    |                     |
    +---> preload.ts --------- events -------> |
          preload.ts <-------- commands -------+
@@ -74,7 +73,7 @@ The app, in `src/`:
 | `wedgeDetector.ts` | Skips songs that get stuck |
 | `i18n.ts` | Languages |
 | `utils.ts`, `utils/openExternal.ts` | Helpers; opens links in the browser |
-| `integrations/` | MPRIS, notifications, Discord, Last.fm |
+| `integrations/` | MPRIS, notifications, Discord |
 | `types/` | Types for the page's side, and for what castLabs' type definitions leave out |
 
 Files that go into the page or into Tonic's own windows, in `assets/`:
@@ -147,9 +146,9 @@ From the page to the app:
 
 | Channel | Contents | Used by |
 |---|---|---|
-| `playbackStateDidChange` | `status`: whether a song is playing; `state`: a number, see below | MPRIS, Discord, Last.fm, tray, stall detector |
+| `playbackStateDidChange` | `status`: whether a song is playing; `state`: a number, see below | MPRIS, Discord, tray, stall detector |
 | `nowPlayingItemDidChange` | Details of the song, or `null` | The same, and the notifications |
-| `playbackTimeDidChange` | Position in microseconds, several times a second | MPRIS, Last.fm, stall detector |
+| `playbackTimeDidChange` | Position in microseconds, several times a second | MPRIS, stall detector |
 | `repeatModeDidChange` | 0 off, 1 one song, 2 all | MPRIS |
 | `shuffleModeDidChange` | 0 off, 1 on | MPRIS |
 | `volumeDidChange` | 0 to 1 | MPRIS, tray |
@@ -204,27 +203,6 @@ Three things to know:
 - A service that is registered but hangs still blocks the window. JavaScript can't prevent that.
 - `Notification.isSupported()` returns `false` in castLabs' Electron, although notifications work.
 - Electron ignores buttons (`actions`) on Linux.
-
-## Last.fm
-
-`src/integrations/lastfm/` talks to the [Last.fm API](https://www.last.fm/api) directly. There are two kinds of credentials:
-
-| Credentials | Belong to | Stored in |
-|---|---|---|
-| API key and shared secret | The app | `SIDRA_LASTFM_API_KEY` and `SIDRA_LASTFM_API_SECRET`, or `assets/lastfm-credentials.json` |
-| Session key | The user's account | The settings |
-
-`scripts/inject-lastfm-credentials.cjs` writes the JSON file from the variables before each build. Git ignores the file. Without credentials, the Last.fm menu is hidden.
-
-**Connecting.** Last.fm can't call a desktop app back. Tonic opens the approval page in the browser and asks every four seconds, for two minutes at most, whether the user has agreed.
-
-**What counts as played.** Half of the song or four minutes, whichever comes first. Songs of 30 seconds or less never count. The timer continues when the page reloads, so Tonic compares the real position in the song before it sends anything.
-
-**When Last.fm can't be reached.** Tonic stores the play, up to 50 of them, and sends them after the next request that succeeds. There is no timer that tries again. Errors about the service or the API key (8, 10, 11, 16, 26, and 29) count as not reached. Any other error is Last.fm's final answer about that play. Error 9 means that the user has withdrawn the access, so Tonic disconnects the account.
-
-`apiCall()` looks at the error code in the response before the HTTP status, because Last.fm sends many of its errors with a failure status. A counter, `sessionGeneration`, changes with every connection, so that plays can't end up in another account.
-
-Messages about a failed or lost connection appear even if notifications are switched off, because they answer something the user has just done or needs to know.
 
 ## Discord
 
@@ -324,9 +302,6 @@ In the full window, Spectrum draws one bar for every 24 pixels, between 72 and 2
 | `visualizer.delayMs` | `50` | Delay of the picture in milliseconds, 0 to 500 |
 | `notifications.enabled` | `true` | Notifications for new songs |
 | `discord.enabled` | `false` | Discord Rich Presence |
-| `lastfm.enabled` | `false` | Sending songs to Last.fm |
-| `lastfm.sessionKey`, `lastfm.username` | – | The connected account |
-| `lastfm.pendingScrobbles` | – | Plays that haven't been sent yet |
 
 In the code, all settings go through `config.ts`. The defaults are in its functions and not in the store, because some code needs to know that a setting was never made.
 
