@@ -434,7 +434,10 @@ function setupNavigationHandlers(win: BrowserWindow, assets: Assets): void {
     mainLog.debug('did-navigate:', url);
     handleStorefrontNavigation(url);
   });
-  win.webContents.on('did-navigate-in-page', async (_event, url) => {
+  win.webContents.on('did-navigate-in-page', async (_event, url, isMainFrame) => {
+    // Apple's subscription offers are frames on the same host. Recorded, one of
+    // them would become the page "Last session" opens.
+    if (!isMainFrame) return;
     handleStorefrontNavigation(url);
     handleLastPageNavigation(url);
     await injectRendererScripts(win, assets, 'on SPA navigation');

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { handleLastPageNavigation, handleStorefrontNavigation } from '../src/storefront';
 
 type Listener = (...args: unknown[]) => unknown;
 
@@ -291,5 +292,13 @@ describe('main bootstrap', () => {
     expect(bootstrap.integrations.wedgeDetector).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.trayState).toHaveBeenCalledOnce();
     expect(bootstrap.appOn).toHaveBeenCalledWith('will-quit', expect.any(Function));
+
+    const didNavigateInPage = bootstrap.mainWebListeners.get('did-navigate-in-page');
+    await didNavigateInPage?.({}, 'https://music.apple.com/includes/commerce/offer', false);
+    expect(handleStorefrontNavigation).not.toHaveBeenCalled();
+    expect(handleLastPageNavigation).not.toHaveBeenCalled();
+    await didNavigateInPage?.({}, 'https://music.apple.com/gb/album/1', true);
+    expect(handleStorefrontNavigation).toHaveBeenCalledExactlyOnceWith('https://music.apple.com/gb/album/1');
+    expect(handleLastPageNavigation).toHaveBeenCalledExactlyOnceWith('https://music.apple.com/gb/album/1');
   });
 });
