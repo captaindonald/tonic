@@ -1,6 +1,6 @@
 // Checks the electron-builder configuration before a packaging run. `just
 // validate` runs it locally and the test-config job in builder.yml runs it in
-// CI, so a fault is named here rather than surfacing later as an installer that
+// CI, so a fault is named here rather than surfacing later as a package that
 // builds but misbehaves.
 const fs = require("fs");
 const path = require("path");
@@ -20,12 +20,9 @@ function main() {
 
   // 2. Options electron-builder has dropped or renamed. Each error names the
   //    replacement, because a setting that is no longer read shows up only as
-  //    an installer missing the behaviour it was meant to configure.
+  //    a package missing the behaviour it was meant to configure.
   if (config.npmSkipBuildFromSource === false) {
     throw new Error("npmSkipBuildFromSource is deprecated; use buildDependenciesFromSource");
-  }
-  if (config.appImage != null && config.appImage.systemIntegration != null) {
-    throw new Error("appImage.systemIntegration is deprecated; use AppImageLauncher for desktop integration");
   }
   if (config.extraMetadata != null) {
     if (config.extraMetadata.build != null) {
@@ -37,21 +34,21 @@ function main() {
   }
   console.log("  \u2713 no deprecated options detected");
 
-  // 3. Validate package.json author has email (required by RPM/DEB FPM targets)
+  // 3. Validate package.json author has email (required by the pacman target)
   const author = pkg.author;
   const emailRegex = /<[^>]+@[^>]+>/;
   if (typeof author === "string") {
     if (!emailRegex.test(author)) {
       throw new Error(
         "package.json 'author' must include an email (e.g. \"Name <email>\").\n" +
-        "Required for Linux .deb/.rpm maintainer field."
+        "The pacman package needs it for its packager field."
       );
     }
   } else if (typeof author === "object" && author !== null) {
     if (!author.email) {
       throw new Error(
         "package.json 'author.email' must be set.\n" +
-        "Required for Linux .deb/.rpm maintainer field."
+        "The pacman package needs it for its packager field."
       );
     }
   } else {

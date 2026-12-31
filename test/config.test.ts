@@ -17,7 +17,6 @@ import {
   setLastfmSession, clearLastfmSession,
   getPendingScrobbles, setPendingScrobbles,
   getTheme, setTheme,
-  getAutoUpdateEnabled, setAutoUpdateEnabled,
   getLastPageUrl, setLastPageUrl,
   getStartPage, setStartPage,
   getZoomFactor, setZoomFactor,
@@ -76,14 +75,6 @@ describe('Config store type assertions', () => {
 
   it('setTheme accepts ThemeName', () => {
     expectTypeOf(setTheme).parameter(0).toEqualTypeOf<ThemeName>();
-  });
-
-  it('getAutoUpdateEnabled returns boolean', () => {
-    expectTypeOf(getAutoUpdateEnabled).returns.toEqualTypeOf<boolean>();
-  });
-
-  it('setAutoUpdateEnabled accepts boolean', () => {
-    expectTypeOf(setAutoUpdateEnabled).parameter(0).toEqualTypeOf<boolean>();
   });
 
   it('getLastPageUrl returns string | undefined', () => {
@@ -186,10 +177,6 @@ describe('Config store runtime behaviour', () => {
 
   it('getTheme defaults to apple-music', () => {
     expect(getTheme()).toBe('apple-music');
-  });
-
-  it('getAutoUpdateEnabled defaults to true', () => {
-    expect(getAutoUpdateEnabled()).toBe(true);
   });
 
   it('getStartPage defaults to new', () => {

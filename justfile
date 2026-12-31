@@ -5,64 +5,9 @@ default:
 # Install project dependencies
 install:
     npm install
-    @just _fix-frameworks
-    @just _sign-evs
-
-# Restore macOS framework symlinks broken by extract-zip during npm install
-[macos]
-[private]
-_fix-frameworks:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    frameworks_dir="node_modules/electron/dist/Electron.app/Contents/Frameworks"
-    if [ ! -d "$frameworks_dir" ]; then
-        exit 0
-    fi
-    for fw in "$frameworks_dir"/*.framework; do
-        if [ -d "$fw/Versions/A" ] && [ ! -L "$fw/Versions/Current" ]; then
-            ln -sf A "$fw/Versions/Current"
-            name=$(basename "$fw" .framework)
-            # Symlink the main binary
-            if [ -e "$fw/Versions/A/$name" ] && [ ! -L "$fw/$name" ]; then
-                ln -sf "Versions/Current/$name" "$fw/$name"
-            fi
-            # Symlink Resources if present
-            if [ -d "$fw/Versions/A/Resources" ] && [ ! -L "$fw/Resources" ]; then
-                ln -sf "Versions/Current/Resources" "$fw/Resources"
-            fi
-            # Symlink Libraries if present
-            if [ -d "$fw/Versions/A/Libraries" ] && [ ! -L "$fw/Libraries" ]; then
-                ln -sf "Versions/Current/Libraries" "$fw/Libraries"
-            fi
-            # Symlink Helpers if present
-            if [ -d "$fw/Versions/A/Helpers" ] && [ ! -L "$fw/Helpers" ]; then
-                ln -sf "Versions/Current/Helpers" "$fw/Helpers"
-            fi
-        fi
-    done
-
-[linux]
-[private]
-_fix-frameworks:
-
-# Apply CastLabs EVS VMP signing to local Electron binary
-[macos]
-[private]
-_sign-evs:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ ! -d "node_modules/electron/dist/Electron.app" ]; then
-        exit 0
-    fi
-    evs_package=$(node -p "require('./build/evs.cjs').EVS_PACKAGE")
-    uvx --from "$evs_package" evs-vmp sign-pkg node_modules/electron/dist
-
-[linux]
-[private]
-_sign-evs:
 
 # Build TypeScript to dist/ (writes the Last.fm credentials too, as npx tsc fires no npm hook)
-build: _fix-frameworks _sign-evs
+build:
     node scripts/inject-lastfm-credentials.cjs
     npx tsc
 
@@ -119,34 +64,23 @@ validate:
     @ELECTRON_SKIP_BINARY_DOWNLOAD=1 node scripts/validate-build-config.cjs
     npm audit --omit=dev
 
-# Generate tray icon PNGs from SVG source
+# Generate the tray icon PNGs from the logo package
 generate-tray-icon:
     #!/usr/bin/env bash
     set -euo pipefail
-    src="assets/source/sidra-mini.svg"
+    src="assets/brand/04-tray"
     out="assets/icons"
-    # macOS Template icons (black on transparent, macOS handles theme adaptation)
-    rsvg-convert -w 16 -h 16 -o "$out/sidraTemplate.png" "$src"
-    rsvg-convert -w 32 -h 32 -o "$out/sidraTemplate@2x.png" "$src"
-    # Linux/Windows light theme (black on transparent)
-    rsvg-convert -w 24 -h 24 -o "$out/sidra-tray-light.png" "$src"
-    rsvg-convert -w 48 -h 48 -o "$out/sidra-tray-light@2x.png" "$src"
-    rsvg-convert -w 24 -h 24 -o "$out/sidra-tray.png" "$src"
-    rsvg-convert -w 48 -h 48 -o "$out/sidra-tray@2x.png" "$src"
-    # Linux/Windows dark theme (white on transparent)
-    sed 's/<svg /<svg fill="#FFFFFF" /' "$src" \
-        | rsvg-convert -w 24 -h 24 -o "$out/sidra-tray-dark.png"
-    sed 's/<svg /<svg fill="#FFFFFF" /' "$src" \
-        | rsvg-convert -w 48 -h 48 -o "$out/sidra-tray-dark@2x.png"
+    # White on transparent, for dark panels
+    rsvg-convert -w 22 -h 22 -o "$out/sidra-tray-dark.png" "$src/tonic-tray-22-white.svg"
+    rsvg-convert -w 44 -h 44 -o "$out/sidra-tray-dark@2x.png" "$src/tonic-tray-22-white.svg"
+    # Black on transparent, for light panels
+    rsvg-convert -w 22 -h 22 -o "$out/sidra-tray-light.png" "$src/tonic-tray-22-black.svg"
+    rsvg-convert -w 44 -h 44 -o "$out/sidra-tray-light@2x.png" "$src/tonic-tray-22-black.svg"
     optipng -strip all -o7 -quiet \
-        "$out/sidraTemplate.png" \
-        "$out/sidraTemplate@2x.png" \
         "$out/sidra-tray-light.png" \
         "$out/sidra-tray-light@2x.png" \
         "$out/sidra-tray-dark.png" \
-        "$out/sidra-tray-dark@2x.png" \
-        "$out/sidra-tray.png" \
-        "$out/sidra-tray@2x.png"
+        "$out/sidra-tray-dark@2x.png"
 
 # Generate tray menu icon PNGs from SVG sources
 generate-menu-icons:
@@ -171,31 +105,18 @@ generate-menu-icons:
         done
     done
 
-# Clean build artefacts
+# Clean build artifacts
 clean:
     rm -rf dist/
 
 # The cache directory is lowercase because src/artwork.ts builds it from app.getName().toLowerCase()
-# Clear all Sidra user data and caches
-[macos]
+# Clear all Tonic user data and caches, including the Apple Music login
 clear:
-    rm -rf ~/Library/Application\ Support/Sidra
-    rm -rf ~/Library/Caches/sidra
-    rm -rf ~/Library/Logs/Sidra
-    @echo "Sidra data cleared"
+    rm -rf ~/.config/Tonic
+    rm -rf ~/.cache/tonic
+    @echo "Tonic data cleared"
 
-# The cache directory is lowercase because src/artwork.ts builds it from app.getName().toLowerCase()
-# Clear all Sidra user data and caches
-[linux]
-clear:
-    rm -rf ~/.config/Sidra
-    rm -rf ~/.cache/sidra
-    @echo "Sidra data cleared"
-
-# A fast local package, not a release build. The full release set is built by
-# .github/workflows/builder.yml, so a new target belongs there and in
-# package.json build.linux.target, not here.
-# Build a package for the current platform
+# Build a pacman package in release/
 package: build
     #!/usr/bin/env bash
     set -euo pipefail
@@ -208,65 +129,9 @@ package: build
     trap 'npm version "$base_version" --no-git-tag-version --allow-same-version >/dev/null 2>&1' EXIT
 
     npm version "$dev_version" --no-git-tag-version --allow-same-version
-    npx electron-builder {{ if os() == "linux" { "--linux AppImage" } else if os() == "macos" { "--mac dmg --x64 --arm64" } else { error('Unsupported platform') } }}
+    npx electron-builder --publish never --linux pacman
 
 # Show log file location and tail recent entries
-[linux]
 logs:
-    @echo "Log file: ~/.config/Sidra/logs/main.log"
-    @tail -50 ~/.config/Sidra/logs/main.log 2>/dev/null || echo "No log file yet. Run the app first."
-
-# Show log file location and tail recent entries
-[macos]
-logs:
-    @echo "Log file: ~/Library/Logs/Sidra/main.log"
-    @tail -50 ~/Library/Logs/Sidra/main.log 2>/dev/null || echo "No log file yet. Run the app first."
-
-# Cut a release: just release 1.2.3
-release VERSION:
-    #!/usr/bin/env bash
-    set -euo pipefail
-
-    if [[ ! "{{VERSION}}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "Error: VERSION must be semver (e.g. 1.2.3)" >&2
-        exit 1
-    fi
-
-    version="{{VERSION}}"
-
-    branch=$(git branch --show-current)
-    if [[ "$branch" != "main" ]]; then
-        echo "Error: must be on main branch (currently on $branch)" >&2
-        exit 1
-    fi
-
-    # Check if tag already exists
-    if git rev-parse --verify --quiet "refs/tags/$version" >/dev/null; then
-        echo "Error: Tag $version already exists" >&2
-        exit 1
-    fi
-
-    # Bump package.json version if needed
-    current_version=$(node -p "require('./package.json').version")
-    if [[ "$current_version" != "$version" ]]; then
-        npm version "$version" --no-git-tag-version
-        git add package.json package-lock.json
-        git commit -m "chore(release): bump version to $version" -- package.json package-lock.json
-        echo "✓ Version bumped to $version"
-    else
-        echo "✓ Version already at $version"
-    fi
-
-    echo "Creating release $version..."
-    git tag -a "$version" -m "v$version"
-    echo "✓ Tag $version created"
-    echo ""
-    echo "To publish the release:"
-    echo "  git push origin main"
-    echo "  # Wait for the Builder workflow on main to pass"
-    echo "  git push origin $version"
-    echo ""
-    echo "This will trigger the GitHub Actions release workflow which will:"
-    echo "  - Build binaries for all platforms"
-    echo "  - Generate changelog from commits"
-    echo "  - Create GitHub release with downloadable assets"
+    @echo "Log file: ~/.config/Tonic/logs/main.log"
+    @tail -50 ~/.config/Tonic/logs/main.log 2>/dev/null || echo "No log file yet. Run the app first."

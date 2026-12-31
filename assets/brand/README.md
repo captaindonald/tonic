@@ -5,7 +5,7 @@ renders identically everywhere with no font dependency and no outlining step.
 
 ## The mark
 
-A solid centre dot with three broken concentric rings, gaps rotating
+A solid center dot with three broken concentric rings, gaps rotating
 counter-clockwise. The tonic is the root note of a scale; the rings are its
 overtones. Also reads as effervescence.
 
@@ -16,7 +16,7 @@ overtones. Also reads as effervescence.
     Core blue        #1360D6
     Deep navy        #0A2A7E
     Keyline          #08205F
-    Flat one-colour  #0E2B72
+    Flat one-color   #0E2B72
 
 App icon background gradient: #6D28D9 -> #2563EB -> #0E9AA7 (135 degrees).
 
@@ -27,19 +27,30 @@ App icon background gradient: #6D28D9 -> #2563EB -> #0E9AA7 (135 degrees).
     03-app-icon/      1024px squircle
     04-tray/          22px and 16px system tray, white / black / currentColor
 
+## Files the app uses
+
+These are drawn from the package. After a change to an SVG, draw them again.
+
+| File | Drawn from | Size |
+|---|---|---|
+| `build/icon.png` (launcher) | `01-mark/tonic-mark-glossy.svg` | 512 x 512 |
+| `assets/sidra-logo.png` (About window) | `01-mark/tonic-mark-glossy.svg` | 256 x 256 |
+| `assets/tonic-lockup.png` (splash screen, README) | `02-lockups/tonic-lockup-glossy-reflection.svg` | 960 x 460 |
+| `assets/icons/sidra-tray-dark.png` and `@2x` (dark desktops) | `04-tray/tonic-tray-22-white.svg` | 22 x 22, 44 x 44 |
+| `assets/icons/sidra-tray-light.png` and `@2x` (light desktops) | `04-tray/tonic-tray-22-black.svg` | 22 x 22, 44 x 44 |
+
+`just generate-tray-icon` draws the tray icons. For the others, use `rsvg-convert`:
+
+    rsvg-convert -w 512 assets/brand/01-mark/tonic-mark-glossy.svg -o build/icon.png
+
 ## Which file when
 
 Glossy above roughly 120px wide. Flat below 40px, and for print, embroidery,
-and anything single-colour. Reversed on dark backgrounds. The reflection lockup
+and anything single-color. Reversed on dark backgrounds. The reflection lockup
 is marketing only — it uses an SVG mask that Figma imports inconsistently.
 
 `tonic-tray-22-symbolic.svg` uses currentColor for stroke and fill, so it
 inherits from the host. Useful for Electron and web trays doing CSS theming.
-
-macOS menu bar wants a template image: black glyph plus alpha, filename ending
-in `Template.svg`, with AppKit handling the inversion. Use the black tray file
-and rename it. Feeding it the white file gives an invisible icon on a light
-menu bar.
 
 ## Clear space and minimum sizes
 
@@ -48,14 +59,14 @@ one ring gap — so files can butt against a container edge and the spacing is
 already correct.
 
 Mark: 22px minimum, using the tray file (two rings, not three). Below 22px the
-three-ring version turns to grey mush.
+three-ring version turns to gray mush.
 Full lockup: 120px wide minimum.
 
 ## Tray icon construction
 
 The 22px files are pixel-snapped, not scaled down from the display mark:
-2px strokes, 2px gaps, 4px centre dot, 1px inset on all four sides. Opacity
-tiers are removed — at tray size they render as dirty grey. The 22px version
+2px strokes, 2px gaps, 4px center dot, 1px inset on all four sides. Opacity
+tiers are removed — at tray size they render as dirty gray. The 22px version
 drops to two rings and moves the gaps to opposite corners for balanced mass.
 The 16px version drops to one ring.
 

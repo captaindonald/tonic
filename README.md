@@ -1,305 +1,231 @@
 <h1 align="center">
-  <img src="build/icon.png" width="256" height="256" alt="Sidra">
-  <br />
-  Sidra
+  <img src="assets/tonic-lockup.png" alt="Tonic" width="480">
 </h1>
 
-<p align="center"><b>An elegant Apple Music desktop client for Linux, macOS and Windows. No frippery, just quality. A better class of Cider 🍎</b></p>
+<p align="center"><b>Apple Music as a desktop app for Arch Linux</b></p>
 
-<p align="center">Made with 💝 for 🐧🍏🪟</p>
+Tonic shows Apple's own web player in its own window and connects it to your desktop: media keys, notifications, a tray menu, themes, and a visualizer. It covers Apple Music and Apple Music Classical. To play full songs, you need an Apple Music subscription.
 
-Sidra is Apple Music as a proper desktop citizen on Linux, macOS, and Windows - wired into each platform's native media subsystem, not bolted on top.
+> [!NOTE]
+> Tonic is a personal fork of [Sidra](https://github.com/wimpysworld/sidra) by Martin Wimpress, who wrote most of it. It supports Arch Linux and distributions based on it, and nothing else. On any other system, use Sidra.
 
-Most Apple Music desktop clients break the audio, mangle the playback controls, or bury you under a custom UI that Apple never signed off on - the problem is worst on Linux.
-Sidra takes the opposite approach: wrap `music.apple.com` directly, stay out of the way, and let the audio through untouched. Apple owns the interface and keeps it current; Sidra inherits every improvement automatically.
-
-**As featured on [Linux Matters](https://linuxmatters.sh) podcast!** 🎙️ I am a presenter on Linux Matters and I discussed some of the backstory and how came to create Sidra on [Episode 79 - Pouring out the Sidra](https://linuxmatters.sh/79/).
-
-<div align="center">
-  <a href="https://linuxmatters.sh" target="_blank"><img src="https://github.com/wimpysworld/nix-config/raw/main/assets/linuxmatters.png" alt="Linux Matters Podcast"/></a>
-  <br />
-  <em>Linux Matters Podcast</em>
-</div>
-
----
+<p align="center">
+  <img src="docs/screenshot.webp" alt="An artist's albums in Tonic with the Tokyo Night theme. The visualizer strip moves behind the player bar." width="100%">
+</p>
 
 ## Features
 
-- 🎧 **Untouched audio** - playback never passes through an `AudioContext`, no DSP, no resampling; lossless on macOS and Windows via [CastLabs EVS production VMP signing](https://castlabs.com/security/widevine-certification/)
-- 🎨 **Six bundled themes** - Catppuccin, Dracula, Gruvbox, Nord, Rosé Pine, and Solarized - plus a live-reloading `custom.css` escape hatch
-- 📊 **Last.fm scrobbling** - opt-in; connect from the tray and approve Sidra in your browser
-- 🎮 **Discord Rich Presence** - show what you are listening to
-- 🔔 **Desktop notifications** - track changes, native to each platform
-- 🌍 **32 languages** - localised storefront and interface
-- 🧭 **Back, Forward, and Reload** - injected into both Apple Music and Apple Music Classical
-- 🖱️ **Scroll to change volume** - point at the player bar volume control and scroll; 5% a notch
-- 📈 **Visualizer** - a spectrum strip behind the player bar, and a full-window view in two styles: album art with spectrum bars, or Retro 3D; see [Visualizer](#visualizer)
-- 🎼 **Apple Music Classical** - switch at runtime from the tray **Player** submenu:
-  - Start pages are Home, Browse, Playlists, Search, or your last page; Apple Music's are Home, New, Radio, All Playlists, or your last page
-- 🐧 **Linux**:
-  - Widevine DRM via CastLabs Electron
-  - Wayland and X11 support
-  - Bi-directional MPRIS (`org.mpris.MediaPlayer2.sidra`) over D-Bus
-- 🍏 **macOS**:
-  - Full Widevine DRM with EVS production VMP signing
-  - Now Playing widget, Dock menu with playback controls, and Dock progress bar
-  - App menu (Cmd+Q, About) and native share sheet for the current track
-- 🪟 **Windows**:
-  - Full Widevine DRM with EVS production VMP signing
-  - GSMTC media flyout, taskbar thumbnail toolbar (play/pause, next, previous)
-  - Taskbar overlay icon and progress bar showing playback state and position
-- 🎚️ **Application Indicator**:
-  - Now Playing: track, artist, album, artwork
-  - Playback controls, volume, and mute
-  - Start page and last session restore, style switcher, zoom control
-  - Close to tray, opt-in: closing the window keeps Sidra running, with Hide and Show entries
-  - Share current track (macOS), auto-update status
-- 🔄 **Auto-update** via GitHub Releases:
-  - AppImage and NSIS: silent OTA download with restart prompt; disable with `SIDRA_DISABLE_AUTO_UPDATE=1`
-  - deb, rpm, Nix, macOS DMG: update notification linking to the release page
-
-<p align="center">
-  <img src="assets/source/sidra-screenshot.png" alt="Sidra screenshot" width="100%">
-</p>
-
-### Mini Player
-
-Sidra ships no mini player and does not need one. Christian Lauinger ([@ChrisLauinger77](https://github.com/ChrisLauinger77)) asked for one in [#125](https://github.com/wimpysworld/sidra/issues/125), then built [**MPRIS MiniPlayer**](https://github.com/ChrisLauinger77/mpris-miniplayer): a small GTK4/libadwaita window that controls any MPRIS player on Linux.
-
-It pairs beautifully with **Close to tray**. Hide the Sidra window, keep the mini player on top, and place it anywhere on your desktop. Thank you, Christian 🙏
-
----
-
-## Theming
-
-Theme selection lives in the tray **Style** submenu. Sidra ships with **Catppuccin**, **Dracula**, **Gruvbox**, **Nord**, **Rosé Pine**, and **Solarized**, plus the default **Apple Music** styling.
-
-As an unsupported escape hatch, you can place a `custom.css` file in Sidra's user data directory and it will live-reload without restarting:
-
-- Linux: `~/.config/Sidra/custom.css`
-- macOS: `~/Library/Application Support/Sidra/custom.css`
-- Windows: `%APPDATA%\Sidra\custom.css`
-
-The **Custom** menu entry only appears when that file exists.
-
-Your chosen theme applies to both Apple Music and Apple Music Classical.
-
----
-
-## Visualizer
-
-A spectrum strip sits behind the player bar controls in your theme's accent color. Turn it off from the tray **Visualizer** → **Player Bar** checkbox.
-
-For the full-window view, click the bars button beside the volume control, choose **Visualizer** → **Open Full Window** in the tray, or press **Alt+V**. Press **Esc**, **Alt+V**, or click anywhere to close it. Pick its style in the same tray submenu:
-
-- **Spectrum** shows the album art and track over a blurred backdrop, with bars colored from the artwork.
-- **Retro 3D** is a throwback to early-2000s desktop visualizers: glowing 3D ribbons traced from the waveform, swept outwards by swirling trails, cycling through the colors, with starbursts on the beat. The track appears in a corner for a few seconds when it changes. It needs WebGL 2 and falls back to Spectrum without it.
-
-The visualizer reads a copy of the stream with `captureStream()`, so playback never passes through it, and the bars do not depend on the volume setting. The analyser renders to no output device, so it adds no second audio stream to PulseAudio or PipeWire. Nothing is drawn while the window is hidden or the music is paused.
-
----
-
-## Last.fm scrobbling
-
-Nothing is sent to Last.fm until you connect an account. Open the tray menu, choose **Last.fm** → **Connect to Last.fm…**, and Sidra opens the Last.fm approval page in your browser. Approve Sidra there and the tray shows your username, along with a notification if you have those switched on.
-
-Once connected, the **Last.fm** submenu turns scrobbling on and off and offers **Disconnect**. Sidra sends the now-playing track when playback starts or resumes, and scrobbles it once it has played for half its length or four minutes, whichever comes first. Tracks of 30 seconds or less never scrobble - that is Last.fm's rule, not Sidra's. When a scrobble cannot reach Last.fm, Sidra holds the play and sends it with the next one that gets through, so a dropped connection does not cost you it.
-
-Connecting stores a Last.fm session key and your username in Sidra's configuration file, in plain text:
-
-- Linux: `~/.config/Sidra/config.json`
-- macOS: `~/Library/Application Support/Sidra/config.json`
-- Windows: `%APPDATA%\Sidra\config.json`
-
-> [!IMPORTANT]
-> Last.fm session keys never expire, and the Last.fm API has no call to revoke one. **Disconnect** deletes Sidra's copy of the key, which stops this installation scrobbling, but only Last.fm can invalidate the key itself. Remove Sidra under [Applications in your Last.fm settings](https://www.last.fm/settings/applications) to do that. Sidra notices the revoked session on its next request, disconnects, and tells you.
-
-What Sidra sends is listed in [`docs/LASTFM-PRIVACY.md`](docs/LASTFM-PRIVACY.md).
-
----
-
-> [!IMPORTANT]
-> Sidra's macOS and Windows releases are currently unsigned, requiring Gatekeeper and SmartScreen workarounds at install time. [Sponsoring the project](https://github.com/sponsors/flexiondotorg) 🩷 goes directly towards code-signing certificates to remove that friction for every user.
+- **Media controls:** media keys, your panel, and tools like `playerctl` control playback, volume, shuffle, repeat, and the position in the song.
+- **Tray menu:** the current song, playback controls, and the settings.
+- **Eight themes,** or one made from your own colors.
+- **Visualizer:** a strip behind the player bar, or a full window in two styles.
+- **Notifications** with the cover when the song changes.
+- **Last.fm scrobbling and Discord Rich Presence,** both off until you turn them on.
+- **Back, Forward, and Reload buttons** in the sidebar, and volume control with the scroll wheel.
+- **32 languages** for Tonic's own texts. It picks yours from the system settings.
 
 ## Install
 
-Grab the latest release from [GitHub Releases](https://github.com/wimpysworld/sidra/releases).
-
-### Linux
-
-**AppImage**
-
-On Debian 13 (Trixie) and Ubuntu 24.04 or newer, install the AppImage FUSE dependency first:
+Build the package on the computer that will run it:
 
 ```bash
-sudo apt install libfuse2t64
+sudo pacman -S --needed git npm nodejs-lts-krypton libxcrypt-compat
+git clone https://github.com/captaindonald/tonic.git
+cd tonic
+npm ci
+npm run build
+npx electron-builder --linux pacman
+sudo pacman -U release/*.pacman
 ```
 
-Runs anywhere, no installation:
+Then start Tonic from your application launcher. There are no ready-made packages of new versions; the files on the [releases page](https://github.com/captaindonald/tonic/releases) stop at 0.4.3.
+
+### Update
+
+Tonic doesn't look for new versions. To update, run this in the `tonic` folder, then restart the app:
 
 ```bash
-chmod +x Sidra-*.AppImage && ./Sidra-*.AppImage
+git pull
+rm -rf release
+npm ci
+npm run build
+npx electron-builder --linux pacman
+sudo pacman -U release/*.pacman
 ```
 
-**Debian/Ubuntu**
+The [changelog](CHANGELOG.md) lists what is new.
 
-Use the `.deb` package unless you need AppImage:
+### Uninstall
 
 ```bash
-sudo apt install ./Sidra-*.deb
+sudo pacman -R tonic
+rm -rf ~/.config/Tonic ~/.cache/tonic
 ```
 
-**Fedora/openSUSE**
+The second command deletes your settings and your Apple Music login.
 
-```bash
-sudo dnf install ./Sidra-*.rpm      # Fedora
-sudo zypper install ./Sidra-*.rpm   # openSUSE
+## Sign in
+
+Choose **Sign In** and enter your Apple Account's email address or phone number, then your password. Passkeys and **Sign in with iPhone** don't work in Electron, which Tonic is built on, so Tonic hides them. You stay signed in when you restart the app.
+
+## Tray menu
+
+| Entry | What it does |
+|---|---|
+| Song, artist, album | Show what is playing |
+| **Previous**, **Play**, **Next**, **Volume** | Control playback |
+| **Player** | Switches between Apple Music and Apple Music Classical |
+| **Start page** | Sets the page Tonic opens with. **Last session** reopens the page you were on. |
+| **Close to tray** | Keeps the music playing when you close the window. A click on the tray icon brings the window back. |
+| **Notifications** | Turns the notifications for new songs on or off |
+| **Discord Rich Presence** | Shows the current song on your [Discord](#discord) profile |
+| **Last.fm** | Connects your [Last.fm](#lastfm) account |
+| **Style** | Changes the [theme](#themes) |
+| **Visualizer** | Turns the strip on or off and opens the [full window](#visualizer) |
+| **Zoom** | Enlarges the page, up to 200% |
+
+## Media controls
+
+Tonic speaks [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/), the standard that Linux desktops use to control media players. Media keys and the player controls in your panel therefore work without setup. In a terminal, `playerctl --player=tonic play-pause` does the same.
+
+A few more shortcuts:
+
+- Scroll over the volume control in the player bar to change the volume by 5% per step.
+- Right-click Tonic in your application launcher for playback controls, if your launcher offers them.
+- Links that start with `itms://` open in Tonic.
+
+## Themes
+
+The **Style** menu offers Apple Music's own look and eight themes: Catppuccin, Dracula, Everforest, Gruvbox, Nord, Rosé Pine, Solarized, and Tokyo Night. A theme applies to both Apple Music and Apple Music Classical and follows your system's light or dark setting. Dracula is always dark.
+
+### Your own colors
+
+Save your colors as `~/.config/Tonic/custom-theme.json`, then choose **Custom Theme** in the **Style** menu. The entry appears once the file is valid, and Tonic applies every later change as soon as you save it. This example is Tokyo Night:
+
+```json
+{
+  "dark": {
+    "base": "#1a1b26",
+    "mantle": "#16161e",
+    "crust": "#0f0f14",
+    "surface0": "#292e42",
+    "surface1": "#414868",
+    "surface2": "#565f89",
+    "overlay": "#545c7e",
+    "text": "#c0caf5",
+    "subtext1": "#a9b1d6",
+    "subtext0": "#828bb8",
+    "accent": "#7aa2f7",
+    "accentHover": "#bb9af7"
+  }
+}
 ```
 
-**Snap** - Ubuntu and other snapd-enabled distributions:
+All twelve colors are required, each as `#` and six hexadecimal digits. An optional second block named `light`, with the same twelve names, is used while your system is set to light. Without it, the dark colors apply all the time.
 
-```bash
-sudo snap install sidra
-```
+| Color | Used for |
+|---|---|
+| `base` | Page background |
+| `mantle` | Player bar and side panels |
+| `crust` | Footer and shadows |
+| `surface0` | Song display in the player bar, rows in song lists |
+| `surface1` | Scroll bars and selected tabs |
+| `surface2` | Borders and dividing lines |
+| `text` | Main text |
+| `subtext1`, `subtext0` | Secondary text |
+| `overlay` | Faint text |
+| `accent` | Buttons, selection, and the progress bar |
+| `accentHover` | Buttons while you point at them or press them |
 
-**AUR** - Arch Linux and derivatives:
+Apple colors the pages of albums and artists to match the cover, so `base` only shows on the other pages.
 
-```bash
-yay -S sidra-bin
-```
+If Tonic goes back to Apple Music's look, a color is missing or misspelled. The [log](#files) names it.
 
-**Nix**:
+### Your own CSS
 
-```bash
-nix profile add github:wimpysworld/sidra
-```
+To change more than colors, save your rules as `~/.config/Tonic/custom.css` and choose **Custom** in the **Style** menu. Apple can change its page at any time, so your rules may stop working one day.
 
-For NixOS or Home Manager, add `github:wimpysworld/sidra` as a flake input and reference `inputs.sidra.packages.<system>.default`.
+## Visualizer
 
-### macOS
+<p align="center">
+  <img src="docs/visualizer.webp" alt="The Retro 3D style in the full window" width="100%">
+</p>
 
-**DMG** - open and drag Sidra to Applications.
+A spectrum strip in your theme's accent color moves behind the player bar. To turn it off, clear **Visualizer** → **Player Bar** in the tray menu.
 
-> [!WARNING]
-> On first launch macOS may report:
-> _"Sidra.app" is damaged and can't be opened. You should move it to the Bin._
-> The app is unsigned, not corrupt. macOS shows this because the download is quarantined.
+To open the full window, click the bars beside the volume control, press **Alt+V**, or choose **Visualizer** → **Open Full Window**. A click, **Alt+V**, or **Esc** closes it. It has two styles:
 
-Strip the quarantine attribute in Terminal, then open Sidra normally:
+- **Spectrum** shows the cover, the song, and bars in the cover's colors.
+- **Retro 3D** draws glowing ribbons and trails, like the visualizers of the early 2000s. It needs WebGL 2; without it, Tonic shows Spectrum.
 
-```bash
-xattr -dr com.apple.quarantine /Applications/Sidra.app
-```
+If the picture runs ahead of the sound or behind it, open the full window and press **]** to show it later or **[** to show it sooner. Each press moves it by 10 milliseconds, and Tonic remembers the setting.
 
-System Settings → Privacy & Security only offers **Open Anyway** for the milder "unidentified developer" prompt, never for "damaged" - so Terminal is the dependable path.
+The visualizer only reads a copy of the sound. What you hear never passes through it. It needs full songs: the previews that Apple plays while you're signed out can't be read, so it stays still.
 
-### Windows
+## Last.fm
 
-**Installer** (`.exe`) - run and follow the prompts.
+Last.fm needs credentials that belong to whoever builds the app, and this repository contains none. The **Last.fm** menu therefore only appears if you add your own:
 
-SmartScreen will warn the installer is unsigned. Click **More info** then **Run anyway**.
+1. [Create a Last.fm API account](https://www.last.fm/api/account/create).
+2. Before you build the package, set both values you get there:
 
----
+   ```bash
+   export SIDRA_LASTFM_API_KEY=your-api-key
+   export SIDRA_LASTFM_API_SECRET=your-shared-secret
+   ```
 
-## How It Works
+3. Build and install the package, then choose **Last.fm** → **Connect to Last.fm…** and approve Tonic in your browser.
 
-Sidra loads `music.apple.com` directly inside CastLabs Electron (required for Widevine DRM on Linux - no other shell supports this).
-A lightweight hook script is injected after page load that taps `MusicKit.getInstance()` events and forwards them over Electron IPC to the main process, which distributes them to platform integrations.
+The build saves the credentials in `assets/lastfm-credentials.json`, so you only have to set them once. Git ignores that file. Keep it that way, because the secret must not become public.
 
-```
-music.apple.com
-  └── MusicKit.js events
-        └── musicKitHook.js (injected)
-              └── IPC → player.ts (EventEmitter)
-                    ├── MPRIS (Linux, dbus-next, D-Bus session bus)
-                    ├── Discord Rich Presence
-                    ├── Last.fm scrobbling
-                    ├── Desktop notifications
-                    ├── navigator.mediaSession (macOS/Windows)
-                    ├── Dock menu + progress bar (macOS)
-                    └── Taskbar toolbar + overlay + progress bar (Windows)
-```
+A song counts once you have played half of it, or four minutes of a long one. Songs of 30 seconds or less never count; that is Last.fm's rule. If Last.fm can't be reached, Tonic keeps the last 50 plays and sends them later.
 
-Controls flow in reverse: MPRIS method calls reach `window.__sidra` via `webContents.executeJavaScript()`, which calls the appropriate MusicKit method directly.
+**Disconnect** makes Tonic forget your account. To also withdraw its access, remove it under [Applications](https://www.last.fm/settings/applications) in your Last.fm settings.
 
-The codebase is tightly focused and as lean as possible.
+## Discord
 
----
+With **Discord Rich Presence** on, your Discord profile shows the song, its cover, and a link to it while the Discord app runs on the same computer. The entry disappears after 30 seconds of pause. Discord lists it under the name Sidra, because Tonic uses Sidra's registration there.
 
-## Why Sidra?
+## Sound quality
 
-I used [Cider](https://cider.sh/) for years, but as time passed and the weight of new features grew the core experience degraded.
+Apple's web player delivers AAC at up to 256 kbps on Linux. Lossless audio and Dolby Atmos are not available there, so Tonic can't offer them. Tonic passes the sound on without changing it.
 
-Cider hardcodes a 96kHz `AudioContext`, so every track Apple delivers at 44.1 or 48kHz gets resampled up, then back down to whatever the hardware expects. Twice, needlessly. All audio routes through a DSP chain regardless of your settings - the "Cider Adrenaline Processor" markets itself as making lossy audio sound lossless, but it is biquad EQ shaping and cannot recover discarded information. Common advice in the community is to simply turn it off.
+## Privacy
 
-Reliability followed the same arc. Authentication reported failure after succeeding. Tracks stopped for no reason. Volume reset mid-session. On Linux, MPRIS volume never worked right because Cider's audio engine sat between the system volume curve and the actual output. These were not new bugs; they were architectural, and the architecture was load-bearing.
+Tonic has no server, no analytics, and no telemetry. [Privacy](docs/PRIVACY.md) lists every service it contacts and everything it stores.
 
-I wanted something that just worked. So, I made Sidra.
+## Files
 
-**Linux came first.** Every existing Apple Music client either lacks MPRIS, implements it badly, or wrecks the audio in the process. Media keys should work. Desktop notifications should fire. Volume should track. None of that is exotic, and none of it should require a custom audio engine.
-
-**macOS followed, for two reasons.** Devices enrolled in MDM can block personal Apple ID authentication - the native app simply refuses to sign in. Sidra authenticates at the application layer, a glorified browser session, so MDM policy never sees it. Then there is the more relatable problem: a friend's daughter was steadily polluting his Apple Music recommendations with K-pop. Sidra installed alongside the native app gives her a fully isolated session - her listening history, her "For You" shelf, her algorithmic rabbit holes. His recommendations are his own again.
-
-**Windows followed** at the request of another friend who wanted a decent Apple Music client that was not Cider.
-
-The bonus became clear once everything was working. Wrapping `music.apple.com` directly means none of those failure modes can exist. Apple's audio pipeline, Apple's auth, Apple's UI - playback never passes through an `AudioContext`. Audio flows untouched through Chromium's media stack to the OS. Authentication cannot drift out of sync with Apple's servers. The interface updates whenever Apple ships a change, automatically.
-
-*Sidra* is the Spanish word for the traditional dry cider of Asturias in northern Spain - poured from height, unfiltered, drunk before it goes flat. The name came from a trip to the region for UbuCon Europe 2018. No additives, no artifice, nothing between the apple and the glass.
-
----
+| Path | Contents |
+|---|---|
+| `~/.config/Tonic/config.json` | [Settings](docs/ARCHITECTURE.md#settings), and your Last.fm login if you connected one |
+| `~/.config/Tonic/custom-theme.json`, `custom.css` | Your own theme |
+| `~/.config/Tonic/logs/main.log` | Log |
+| `~/.config/Tonic/Partitions/sidra/` | Your Apple Music login and the browser's data |
+| `~/.cache/tonic/artwork/` | Covers, deleted after seven days without use |
 
 ## Development
 
-Requires [Nix](https://nixos.org/) with flakes enabled. [direnv](https://direnv.net/) is recommended. The project uses npm and TypeScript with [CastLabs Electron](https://github.com/castlabs/electron-releases) (`wvcus` variant) - standard Electron cannot be substituted as it lacks Widevine DRM support on Linux.
+You need Node.js 24, npm, and [just](https://just.systems/):
 
 ```bash
-direnv allow          # or: nix develop
-just install          # install npm dependencies
-just run              # build and launch
+sudo pacman -S --needed nodejs-lts-krypton npm just actionlint
+just install    # install the dependencies
+just run        # build and start the app
+just test       # run the tests
+just lint       # check the types and the workflows
 ```
 
-Sign in on first launch; your session persists across relaunches. Run `just` with no arguments to list all available recipes for building, testing, debugging, and diagnostics.
+`just` on its own lists all recipes. `just package` also needs `libxcrypt-compat`, and the recipes that redraw icons need `librsvg` and `optipng`.
 
-### Widevine VMP signing
+A copy started this way uses the same settings and login as the installed app, and only one of them can run at a time.
 
-Widevine enforces VMP (Verified Media Path) production signing on macOS and Windows - without it, Apple Music returns "Something went wrong" after login. CastLabs ECS ships with development keys; production signing requires a free [CastLabs EVS](https://github.com/castlabs/electron-releases/wiki/EVS) account.
+- [Architecture](docs/ARCHITECTURE.md) explains how the app works.
+- [Contributing](CONTRIBUTING.md) covers commits, the changelog, and versions.
+- [Security](SECURITY.md) explains how to report a vulnerability.
 
-**One-time setup:**
+## License
 
-```bash
-uvx --from castlabs-evs evs-account signup
-```
+[Blue Oak Model License 1.0.0](LICENSE), like Sidra.
 
-Credentials are stored at `~/.config/evs/config.json`. The account is portable - use `evs-account reauth` on any new machine.
-
-| Context | Credentials |
-|---------|-------------|
-| Local machine | `~/.config/evs/config.json`; or set `EVS_ACCOUNT_NAME` + `EVS_PASSWD` env vars (e.g. via sops-nix) |
-
-`just install` and `just build` sign the local Electron binary automatically once credentials are in place. Release builds are signed via the `afterPack` hook in `build/afterPack.cjs`.
-
-### Last.fm API credentials
-
-Official releases ship Last.fm API credentials; a build from this repository does not. Without them the tray hides the Last.fm menu entirely, so the advertised feature is simply absent rather than broken.
-
-Register an API account at [last.fm/api/account/create](https://www.last.fm/api/account/create), then export the key and secret before building:
-
-```bash
-export SIDRA_LASTFM_API_KEY=your-api-key
-export SIDRA_LASTFM_API_SECRET=your-shared-secret
-just run
-```
-
-| Context | Credentials |
-|---------|-------------|
-| Local machine | `SIDRA_LASTFM_API_KEY` + `SIDRA_LASTFM_API_SECRET` env vars (e.g. via direnv or sops-nix) |
-| Packaged build | `assets/lastfm-credentials.json`, written from those env vars by `just build` and `npm run build` |
-| CI | The same two names as repository secrets |
-
-Environment variables win at runtime; the JSON file is the fallback that packaged builds use. That file is gitignored - the shared secret must never be committed. With neither variable set the build writes it empty, unless it already holds credentials, in which case it is left alone.
-
-See [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) for full technical detail: architecture, IPC event flow, MPRIS property checklist, platform media control implementation, and the complete feature inventory.
-
-Dependency security is tracked in the open. [Dependabot alerts](https://github.com/wimpysworld/sidra/security/dependabot) carries the live state of every advisory affecting Sidra, and fixes are merged as they land. A live page beats a report checked into the repository, which is stale the day after it is written. GitHub restricts that page to repository maintainers.
-
-Private vulnerability reporting is enabled. To report a security issue, follow [`SECURITY.md`](SECURITY.md) - your report stays between you and the maintainers until a fix ships.
+Tonic is not affiliated with Apple. Apple Music is a trademark of Apple Inc.

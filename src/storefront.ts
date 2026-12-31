@@ -14,7 +14,8 @@ export type { ItmsRouteToken } from './itms';
 const storefrontLog = log.scope('storefront');
 
 const ITMS_ROUTE_PATHS: Record<ItmsRouteToken, string> = {
-  library: 'library',
+  // Apple serves no page at /library itself.
+  library: 'library/recently-added',
   browse: 'browse',
   radio: 'radio',
   listenNow: 'listen-now',

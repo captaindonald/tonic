@@ -1,34 +1,22 @@
 # Support
 
-## Getting Help
+Tonic is a personal project, so there is no guaranteed help or response time. These places answer most questions:
 
-Before opening an issue, check the existing resources:
+- [README](README.md): installation, features, and settings
+- [Changelog](CHANGELOG.md): what is new
+- [Issues](../../issues?q=is%3Aissue): known bugs and earlier questions
+- The log in `~/.config/Tonic/logs/main.log`: what Tonic did before something went wrong
 
-- **[README](../../#readme)** for installation, usage, and configuration
-- **[Open issues](../../issues)** for known bugs and planned features
-- **[Closed issues](../../issues?q=is%3Aissue+is%3Aclosed)** for previously resolved problems
-- **[Discussions](../../discussions)** for questions and community help, if enabled
+## Report a bug
 
-## Reporting Bugs
+Use the [bug report](../../issues/new?template=bug_report.yml) form. Say what you did, what you expected, what happened instead, and which version you use. **About Tonic** in the tray menu shows the version.
 
-Use the [bug report template](../../issues/new?template=bug_report.yml) and include:
+The log contains the pages you opened and the songs sent to Last.fm. Remove what you don't want to share before you post it.
 
-- Steps to reproduce
-- Expected and actual behaviour
-- Version and environment details
+## Suggest a feature
 
-To fix a bug yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Use the [feature request](../../issues/new?template=feature_request.yml) form and describe the problem you want to solve.
 
-## Requesting Features
+Tonic supports Arch Linux and distributions based on it. For any other system, use [Sidra](https://github.com/wimpysworld/sidra).
 
-Use the [feature request template](../../issues/new?template=feature_request.yml) and describe:
-
-- The problem you are trying to solve
-- Your proposed solution
-- Your specific use case
-
-## What to Expect
-
-- This project is maintained on a best-efforts basis.
-- There are no guaranteed response times or support SLAs.
-- Security issues should be reported privately per [SECURITY.md](SECURITY.md).
+To fix something yourself, see [Contributing](CONTRIBUTING.md). Report security problems privately; see [Security](SECURITY.md).

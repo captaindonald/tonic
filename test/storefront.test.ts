@@ -274,7 +274,7 @@ describe('buildAppleMusicURL - registry-driven page paths', () => {
 describe('buildItmsRouteURL', () => {
   // The Record type fails to compile if an ItmsRouteToken is missed.
   const routePaths: Record<ItmsRouteToken, string> = {
-    library: 'library',
+    library: 'library/recently-added',
     browse: 'browse',
     radio: 'radio',
     listenNow: 'listen-now',
@@ -290,7 +290,7 @@ describe('buildItmsRouteURL', () => {
 
   it('appends ?l= when a language is set', () => {
     mockedGetLanguage.mockReturnValue('en-GB');
-    expect(buildItmsRouteURL('library')).toBe('https://music.apple.com/gb/library?l=en-GB');
+    expect(buildItmsRouteURL('library')).toBe('https://music.apple.com/gb/library/recently-added?l=en-GB');
   });
 
   it('falls back to the locale storefront when none is persisted', () => {

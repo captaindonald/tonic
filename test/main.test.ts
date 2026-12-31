@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { restorePlatform, setPlatform } from './mocks/platform';
+import { handleLastPageNavigation, handleStorefrontNavigation } from '../src/storefront';
 
 type Listener = (...args: unknown[]) => unknown;
 
@@ -53,8 +53,7 @@ const bootstrap = vi.hoisted(() => {
     notifications: vi.fn(),
     discord: vi.fn(),
     lastfm: vi.fn(),
-    dock: vi.fn(),
-    windowsTaskbar: vi.fn(),
+    mpris: vi.fn(),
     wedgeDetector: vi.fn(),
     trayState: vi.fn(() => vi.fn()),
   };
@@ -78,6 +77,7 @@ const bootstrap = vi.hoisted(() => {
       silly: vi.fn(),
     },
     tray: {},
+    setSpellCheckerLanguages: vi.fn(),
   };
 });
 
@@ -92,7 +92,6 @@ vi.mock('electron', () => ({
     on: bootstrap.appOn,
     quit: vi.fn(),
     requestSingleInstanceLock: vi.fn(() => true),
-    setAppUserModelId: vi.fn(),
     setAsDefaultProtocolClient: vi.fn(() => true),
     commandLine: { appendSwitch: vi.fn() },
     setDesktopName: vi.fn(),
@@ -109,8 +108,12 @@ vi.mock('electron', () => ({
     setApplicationMenu: vi.fn(),
   },
   session: {
-    defaultSession: { setUserAgent: vi.fn() },
+    defaultSession: {
+      setSpellCheckerLanguages: bootstrap.setSpellCheckerLanguages,
+      setUserAgent: vi.fn(),
+    },
     fromPartition: vi.fn(() => ({
+      setSpellCheckerLanguages: bootstrap.setSpellCheckerLanguages,
       clearData: vi.fn(() => Promise.resolve()),
       setUserAgent: vi.fn(),
       webRequest: { onBeforeSendHeaders: vi.fn() },
@@ -174,7 +177,6 @@ vi.mock('../src/theme', () => ({
 
 vi.mock('../src/tray', () => ({
   createTray: vi.fn(() => bootstrap.tray),
-  getMenuIcon: vi.fn(),
   initTrayStateManager: bootstrap.integrations.trayState,
   rebuildTrayMenu: vi.fn(),
   setApplyZoomCallback: vi.fn(),
@@ -183,9 +185,6 @@ vi.mock('../src/tray', () => ({
 }));
 
 vi.mock('../src/commandBridge', () => ({ initCommandBridge: vi.fn() }));
-vi.mock('../src/aboutWindow', () => ({ showAboutWindow: vi.fn() }));
-vi.mock('../src/update', () => ({ checkForUpdates: vi.fn() }));
-vi.mock('../src/autoUpdate', () => ({ isAutoUpdateSupported: vi.fn(() => false), initAutoUpdate: vi.fn() }));
 
 vi.mock('../src/musicService', () => ({
   getService: vi.fn(() => ({ contentReadySelector: '#content' })),
@@ -199,8 +198,7 @@ vi.mock('../src/musicService', () => ({
 vi.mock('../src/integrations/notifications', () => ({ init: bootstrap.integrations.notifications }));
 vi.mock('../src/integrations/discord-presence', () => ({ init: bootstrap.integrations.discord }));
 vi.mock('../src/integrations/lastfm', () => ({ init: bootstrap.integrations.lastfm }));
-vi.mock('../src/integrations/macos-dock', () => ({ init: bootstrap.integrations.dock }));
-vi.mock('../src/integrations/windows-taskbar', () => ({ init: bootstrap.integrations.windowsTaskbar }));
+vi.mock('../src/integrations/mpris', () => ({ init: bootstrap.integrations.mpris }));
 vi.mock('../src/artwork', () => ({ cleanArtworkCache: vi.fn() }));
 vi.mock('../src/wedgeDetector', () => ({
   init: bootstrap.integrations.wedgeDetector,
@@ -229,7 +227,6 @@ describe('main bootstrap', () => {
     vi.resetModules();
     vi.clearAllMocks();
     vi.useFakeTimers();
-    setPlatform('win32');
     chromeDescriptor = Object.getOwnPropertyDescriptor(process.versions, 'chrome');
     Object.defineProperty(process.versions, 'chrome', { value: '148.2.3.4', configurable: true });
     bootstrap.mainWebListeners.clear();
@@ -243,7 +240,6 @@ describe('main bootstrap', () => {
   afterEach(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
-    restorePlatform();
     if (chromeDescriptor) {
       Object.defineProperty(process.versions, 'chrome', chromeDescriptor);
     } else {
@@ -277,9 +273,11 @@ describe('main bootstrap', () => {
         sandbox: true,
       }),
     }));
+    // One empty list per session, or that session downloads a dictionary.
+    expect(bootstrap.setSpellCheckerLanguages.mock.calls).toEqual([[[]], [[]]]);
     expect(bootstrap.mainWindow.loadURL).toHaveBeenCalledWith(
       'https://music.apple.com/gb/new',
-      { userAgent: expect.stringContaining('Chrome/148.0.0.0') },
+      { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36' },
     );
     expect(bootstrap.log.warn).toHaveBeenCalledWith('initial navigation loadURL failed:', 'offline');
 
@@ -290,10 +288,17 @@ describe('main bootstrap', () => {
     expect(bootstrap.integrations.notifications).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.discord).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.lastfm).toHaveBeenCalledOnce();
-    expect(bootstrap.integrations.dock).toHaveBeenCalledOnce();
-    expect(bootstrap.integrations.windowsTaskbar).toHaveBeenCalledOnce();
+    expect(bootstrap.integrations.mpris).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.wedgeDetector).toHaveBeenCalledOnce();
     expect(bootstrap.integrations.trayState).toHaveBeenCalledOnce();
     expect(bootstrap.appOn).toHaveBeenCalledWith('will-quit', expect.any(Function));
+
+    const didNavigateInPage = bootstrap.mainWebListeners.get('did-navigate-in-page');
+    await didNavigateInPage?.({}, 'https://music.apple.com/includes/commerce/offer', false);
+    expect(handleStorefrontNavigation).not.toHaveBeenCalled();
+    expect(handleLastPageNavigation).not.toHaveBeenCalled();
+    await didNavigateInPage?.({}, 'https://music.apple.com/gb/album/1', true);
+    expect(handleStorefrontNavigation).toHaveBeenCalledExactlyOnceWith('https://music.apple.com/gb/album/1');
+    expect(handleLastPageNavigation).toHaveBeenCalledExactlyOnceWith('https://music.apple.com/gb/album/1');
   });
 });

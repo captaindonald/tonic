@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from 'electron';
+import dbus, { type MessageBus } from '@holusion/dbus-next';
 import log from 'electron-log/main';
 
 import { NowPlayingPayload, PlaybackState, PlaybackStatePayload, IntegrationContext, getShareUrl } from '../../player';
@@ -6,14 +7,12 @@ import { downloadArtwork } from '../../artwork';
 import { errorMessage } from '../../utils';
 import { getServiceByHost } from '../../musicService';
 
-// @holusion/dbus-next is lazy-required because the MPRIS module only loads on Linux
-const dbus = require('@holusion/dbus-next');
 const {
   Interface,
   ACCESS_READ,
   ACCESS_READWRITE,
 } = dbus.interface;
-const { Variant } = require('@holusion/dbus-next');
+const { Variant } = dbus;
 
 // How close an incoming volume has to be to one this interface set for it to
 // count as that value echoing back rather than as a change made in the app.
@@ -762,7 +761,7 @@ MediaPlayer2Player.configureMembers({
 });
 
 // Module-level bus reference for graceful shutdown
-let bus: InstanceType<typeof dbus.MessageBus> | null = null;
+let bus: MessageBus | null = null;
 
 // Typed interface for dbus-next internal socket access.
 // Verified against @holusion/dbus-next 0.11.2.
@@ -793,7 +792,7 @@ function disconnectBus(): void {
 /**
  * Exports both MPRIS interfaces on the session bus, claims
  * `org.mpris.MediaPlayer2.<app name>` and wires the interfaces to player
- * events. Linux only, and required lazily by `main.ts` for that reason.
+ * events.
  */
 export function init(ctx: IntegrationContext): void {
   const { player, getMainWindow } = ctx;

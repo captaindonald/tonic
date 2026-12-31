@@ -31,8 +31,8 @@ const AUTH_URL = 'https://www.last.fm/api/auth/';
  *
  * 1. `SIDRA_LASTFM_API_KEY` / `SIDRA_LASTFM_API_SECRET` env vars - for local dev.
  * 2. `assets/lastfm-credentials.json` - written at build time by
- *    `scripts/inject-lastfm-credentials.cjs` from CI secrets, so the real secret
- *    ships only in official builds and never lives in the public source tree.
+ *    `scripts/inject-lastfm-credentials.cjs` from the same env vars, so the
+ *    secret never lives in the public source tree.
  *
  * Absent both, the credentials are empty and the integration stays inert (the
  * tray hides the Last.fm menu via `isConfigured()`).
@@ -940,8 +940,8 @@ export function disconnect(): void {
 
 /**
  * Subscribes to the three player events scrobbling needs, and releases them on
- * `will-quit`. The module runs on every platform and stays inert without
- * credentials, so no gate keeps it out of a build.
+ * `will-quit`. The module stays inert without credentials, so no gate keeps it
+ * out of a build.
  */
 export function init(ctx: IntegrationContext): void {
   playerRef = ctx.player;

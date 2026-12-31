@@ -1,8 +1,7 @@
-// src/utils/openExternal.ts is the single gate every external-link path passes
-// through: the tray update item, the update notification click and the
-// setWindowOpenHandler in main.ts all call it. One gate means one place to
-// break, so the protocol allowlist and the argument handed to Chromium are
-// pinned here.
+// src/utils/openExternal.ts is the gate every link the page opens passes
+// through, called by the setWindowOpenHandler in main.ts. One gate means one
+// place to break, so the protocol allowlist and the argument handed to Chromium
+// are pinned here.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { shell } from 'electron';
 

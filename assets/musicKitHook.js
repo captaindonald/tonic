@@ -33,90 +33,6 @@
     }
 
     /**
-     * The media session to report position state on, or null when the page
-     * cannot take it.
-     *
-     * Resolved on every call rather than once: the hook is injected into a page
-     * it does not control, and Safari exposes navigator.mediaSession without
-     * setPositionState.
-     *
-     * @returns {MediaSession | null} The usable media session, or null
-     */
-    function getPositionSink() {
-      if (typeof navigator === 'undefined' ||
-          !navigator.mediaSession ||
-          typeof navigator.mediaSession.setPositionState !== 'function') {
-        return null;
-      }
-      return navigator.mediaSession;
-    }
-
-    /**
-     * Clear media session position state for OS media controls.
-     * @returns {void}
-     */
-    function clearPositionState() {
-      const sink = getPositionSink();
-      if (!sink) return;
-
-      try {
-        sink.setPositionState();
-      } catch (_) {
-        // Clearing is best effort; the caller has nothing else to try.
-      }
-    }
-
-    /**
-     * Report explicit media session position state for OS media controls.
-     *
-     * The playbackTimeDidChange listener calls this on every tick and must not
-     * debounce it: music.apple.com writes to the same MediaSession from the
-     * same world, and the repeated call keeps Sidra's value in place. It starts
-     * no debounce timer, so the project rule against debounced sends from that
-     * event still holds.
-     *
-     * @param {object} mk - The MusicKit.getInstance() singleton
-     * @returns {void}
-     */
-    function reportPositionState(mk) {
-      const sink = getPositionSink();
-      if (!sink) return;
-
-      // An unresolvable duration or position clears the state rather than
-      // reporting duration: Infinity, because the hook cannot tell genuinely
-      // unbounded media (a radio station) from a duration not yet resolved.
-      let duration;
-      if (Number.isFinite(mk.currentPlaybackDuration) &&
-          mk.currentPlaybackDuration > 0) {
-        duration = mk.currentPlaybackDuration;
-      } else {
-        const durationInMillis = mk.nowPlayingItem?.attributes?.durationInMillis;
-        if (!Number.isFinite(durationInMillis) || durationInMillis <= 0) {
-          clearPositionState();
-          return;
-        }
-        duration = durationInMillis / 1000;
-      }
-
-      const position = mk.currentPlaybackTime;
-      if (!Number.isFinite(position) || position < 0) {
-        clearPositionState();
-        return;
-      }
-
-      try {
-        sink.setPositionState({
-          duration,
-          playbackRate: 1,
-          position: Math.min(position, duration),
-        });
-      } catch (_) {
-        // A value Chromium rejects is not worth failing the listener over;
-        // the next playbackTimeDidChange tick reports again.
-      }
-    }
-
-    /**
      * Register the playback listeners that forward state, metadata, position,
      * repeat and shuffle to the main process.
      *
@@ -145,7 +61,6 @@
       mk.addEventListener('nowPlayingItemDidChange', ({ item }) => {
         if (!item) {
           sendToMain('nowPlayingItemDidChange', null);
-          clearPositionState();
           return;
         }
         const pp = item.attributes?.playParams;
@@ -176,15 +91,11 @@
         });
       });
 
-      /**
-       * Forward playback position (in microseconds) to the main process and
-       * refresh the media session position state.
-       */
+      /** Forward playback position (in microseconds) to the main process. */
       mk.addEventListener('playbackTimeDidChange', () => {
         sendToMain('playbackTimeDidChange',
           mk.currentPlaybackTime * 1_000_000
         );
-        reportPositionState(mk);
       });
 
       /** Forward repeat mode changes to the main process. */

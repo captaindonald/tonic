@@ -1,17 +1,19 @@
-# Security Policy
+# Security
 
-## Supported Versions
+## Supported versions
 
-Only the latest release is supported. Security fixes are released as patch versions.
+Only the latest version is supported: the current state of the `main` branch. Older versions get no fixes. That includes the files on the [releases page](https://github.com/captaindonald/tonic/releases), up to 0.4.3, whose Electron has known vulnerabilities.
 
-## Reporting a Vulnerability
+The [changelog](CHANGELOG.md) lists fixed vulnerabilities under Security.
 
-**Do not open a public issue for security vulnerabilities.**
+## Report a vulnerability
 
-[Report vulnerabilities privately](https://github.com/wimpysworld/sidra/security/advisories/new). Include:
+Please don't open a public issue. [Report it privately](https://github.com/captaindonald/tonic/security/advisories/new) and include:
 
-- Steps to reproduce
-- Affected versions
-- Potential impact
+- the steps to reproduce it
+- the versions it affects
+- what an attacker could do with it
 
-This project is maintained on a best-efforts basis. There are no guaranteed response times for security reports.
+If the problem also exists in [Sidra](https://github.com/wimpysworld/sidra), please report it [there](https://github.com/wimpysworld/sidra/security/advisories/new) as well.
+
+There is no guaranteed response time.

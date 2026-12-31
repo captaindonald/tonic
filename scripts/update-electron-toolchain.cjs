@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 
-// Points package.json at the newest CastLabs Electron, electron-builder and
-// electron-updater releases. The "Update Electron Toolchain" workflow runs it
-// weekly and opens a pull request when package.json changed; it installs
-// nothing and builds nothing itself.
+// Points package.json at the newest CastLabs Electron and electron-builder
+// releases. The "Update Electron Toolchain" workflow runs it weekly and opens a
+// pull request when package.json changed; it installs nothing and builds
+// nothing itself.
 //
 // Versions are read from git tags rather than the npm registry because the
 // Widevine-enabled Electron ships from castlabs/electron-releases and is
@@ -17,7 +17,9 @@ const packageJsonPath = "package.json";
 // Anchored on the +wvcus suffix: that is the Widevine CDM variant Sidra needs
 // for DRM playback, and the bare version triplet keeps prereleases out.
 const castLabsStableTagPattern = /^v(\d+)\.(\d+)\.(\d+)\+wvcus$/;
-const electronBuilderRepo = "https://github.com/electron-userland/electron-builder.git";
+// electron-builder is released from a monorepo whose tags are prefixed
+// "<package>@".
+const electronBuilderStableTagPattern = /^electron-builder@(\d+)\.(\d+)\.(\d+)$/;
 
 function run(command, args) {
   return execFileSync(command, args, {
@@ -36,8 +38,8 @@ function compareTriplets(left, right) {
   return 0;
 }
 
-function parseCastLabsTag(tag) {
-  const match = castLabsStableTagPattern.exec(tag);
+function parseTag(tag, pattern) {
+  const match = pattern.exec(tag);
   if (match === null) {
     return null;
   }
@@ -45,13 +47,8 @@ function parseCastLabsTag(tag) {
   return match.slice(1).map((part) => Number.parseInt(part, 10));
 }
 
-function latestCastLabsElectronTag() {
-  const refs = run("git", [
-    "ls-remote",
-    "--tags",
-    "https://github.com/castlabs/electron-releases.git",
-    "refs/tags/v*+wvcus",
-  ]);
+function latestTag(repo, glob, pattern) {
+  const refs = run("git", ["ls-remote", "--tags", repo, `refs/tags/${glob}`]);
 
   // git ls-remote lists an annotated tag twice, the second ref carrying a ^{}
   // suffix for the commit it dereferences to, so those refs are dropped to
@@ -61,51 +58,16 @@ function latestCastLabsElectronTag() {
     .map((line) => line.split(/\s+/)[1])
     .filter((ref) => ref !== undefined && !ref.endsWith("^{}"))
     .map((ref) => ref.replace("refs/tags/", ""))
-    .map((tag) => ({ tag, parts: parseCastLabsTag(tag) }))
+    .map((tag) => ({ tag, parts: parseTag(tag, pattern) }))
     .filter((entry) => entry.parts !== null)
     .sort((left, right) => compareTriplets(left.parts, right.parts))
     .at(-1);
 
   if (latest === undefined) {
-    throw new Error("No stable CastLabs Electron WVCUS tags found");
+    throw new Error(`No stable ${glob} tags found in ${repo}`);
   }
 
   return latest.tag;
-}
-
-// electron-builder and electron-updater are released from one monorepo whose
-// tags are prefixed "<package>@", so both versions come from the same remote
-// and the pattern has to be built per package.
-function latestElectronBuilderTag(packageName) {
-  const tagPattern = new RegExp(`^${packageName}@(\\d+)\\.(\\d+)\\.(\\d+)$`);
-  const refs = run("git", [
-    "ls-remote",
-    "--tags",
-    electronBuilderRepo,
-    `refs/tags/${packageName}@*`,
-  ]);
-
-  const latest = refs
-    .split(/\r?\n/)
-    .map((line) => line.split(/\s+/)[1])
-    .filter((ref) => ref !== undefined && !ref.endsWith("^{}"))
-    .map((ref) => ref.replace("refs/tags/", ""))
-    .map((tag) => {
-      const match = tagPattern.exec(tag);
-      return {
-        tag,
-        parts: match?.slice(1).map((part) => Number.parseInt(part, 10)) ?? null,
-      };
-    })
-    .filter((entry) => entry.parts !== null)
-    .sort((left, right) => compareTriplets(left.parts, right.parts))
-    .at(-1);
-
-  if (latest === undefined) {
-    throw new Error(`No stable ${packageName} tags found`);
-  }
-
-  return latest.tag.replace(`${packageName}@`, "");
 }
 
 // Throws on an absent key rather than creating one: a dependency that moved
@@ -126,16 +88,24 @@ function setDependency(packageJson, section, name, value) {
 }
 
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+const electronTag = latestTag(
+  "https://github.com/castlabs/electron-releases.git",
+  "v*+wvcus",
+  castLabsStableTagPattern,
+);
+const electronBuilderTag = latestTag(
+  "https://github.com/electron-userland/electron-builder.git",
+  "electron-builder@*",
+  electronBuilderStableTagPattern,
+);
 const targets = {
-  electron: `github:castlabs/electron-releases#${latestCastLabsElectronTag()}`,
-  "electron-builder": `^${latestElectronBuilderTag("electron-builder")}`,
-  "electron-updater": `^${latestElectronBuilderTag("electron-updater")}`,
+  electron: `github:castlabs/electron-releases#${electronTag}`,
+  "electron-builder": `^${electronBuilderTag.replace("electron-builder@", "")}`,
 };
 
 const changed = [
   setDependency(packageJson, "devDependencies", "electron", targets.electron),
   setDependency(packageJson, "devDependencies", "electron-builder", targets["electron-builder"]),
-  setDependency(packageJson, "dependencies", "electron-updater", targets["electron-updater"]),
 ].some(Boolean);
 
 if (changed) {
