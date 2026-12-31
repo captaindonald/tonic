@@ -387,3 +387,5 @@ The tests in `test/` run in Vitest without Electron. `tsconfig.json` covers the 
 | `electron-log` | Log |
 
 `@xhayper/discord-rpc` brings `undici` along. Tonic doesn't use it, because it reaches Discord through the local socket. `overrides` in `package.json` keeps it on a version without known vulnerabilities.
+
+The entries for `tar`, `minimatch`, and `semver` do the same for electron-builder, which uses them while building the package. They never reach the installed app. electron-builder 27 allows the repaired versions itself, so remove these entries when updating to it.
