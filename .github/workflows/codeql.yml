@@ -1,0 +1,48 @@
+name: CodeQL 🔍
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "39 1 * * 6" # Weekly, so new CodeQL rules reach unchanged code
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  # A new push cancels the previous run of the same pull request. Every other
+  # run gets its own group, because pull requests are compared with the scans
+  # of main and need each of those to finish.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Everything here that CodeQL can read. Neither language needs a build.
+        language: [actions, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # Adds security rules the default set leaves out, such as missing
+          # postMessage origin checks and actions not pinned to a commit.
+          queries: security-extended
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          # Keeps one language's results from replacing the other's
+          category: "/language:${{ matrix.language }}"
