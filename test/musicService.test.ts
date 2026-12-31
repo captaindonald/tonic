@@ -77,7 +77,7 @@ describe('MUSIC_SERVICES registry', () => {
         contentReadySelector: CONTENT_READY_SELECTOR,
         startPages: [
           { id: 'home', path: '' },
-          // Classical serves its catalogue under browse/, so both of these paths carry the prefix.
+          // Classical serves its catalog under browse/, so both of these paths carry the prefix.
           { id: 'browse', path: 'browse/catalog' },
           { id: 'playlists', path: 'browse/playlists' },
           { id: 'search', path: 'search' },
@@ -261,7 +261,7 @@ describe('isAllowedNavigationUrl', () => {
     expect(isAllowedNavigationUrl('file://music.apple.com/etc/passwd')).toBe(false);
   });
 
-  // Pins the URL parser behaviour the predicate depends on.
+  // Pins the URL parser behavior the predicate depends on.
   it('reads the hostname after the userinfo, not the userinfo itself', () => {
     expect(new URL('https://music.apple.com@evil.test/').hostname).toBe('evil.test');
   });

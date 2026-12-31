@@ -52,7 +52,7 @@ let documentGeneration = 0;
 
 // Every await inside queued work is another point a navigation can commit at,
 // so the pre-flight check below covers only the wait for the queue. Work that
-// awaits must re-check its captured generation afterwards, before it touches
+// awaits must re-check its captured generation afterward, before it touches
 // the document again or records a key the document no longer holds.
 function documentReplaced(generation: number): boolean {
   if (generation === documentGeneration) return false;
@@ -75,7 +75,7 @@ function enqueueThemeCssOp(work: (generation: number) => Promise<void>): Promise
       return work(generation);
     })
     // The catch sits at the end, so the promise stored and returned here always
-    // fulfils. applyTheme() discards that promise, and a rejection left on it is
+    // fulfills. applyTheme() discards that promise, and a rejection left on it is
     // an unhandled rejection in the main process; a fulfilled one also keeps one
     // failure from deadlocking the queue, because the next operation still runs.
     // It drops the tracked key because a failed operation leaves it naming a
@@ -114,11 +114,11 @@ async function insertAndTrack(
 // the session and then calls initThemeCSS(), so a click landing inside that await
 // arrives here. Nothing is replayed because nothing is lost - the tray persists
 // the choice with setTheme() before it calls applyTheme(), and injectThemeCss()
-// reads the store on every page load, so the first load applies it. Queueing the
+// reads the store on every page load, so the first load applies it. Queuing the
 // call instead would need a documentGeneration for a document that does not yet
 // exist, and initThemeCSS() still runs before the first loadURL().
 let applyThemeCSSInternal: (name: ThemeName) => Promise<void> = (name: ThemeName) => {
-  themeLog.warn(`Theme CSS not applied, theme system not initialised yet: ${name}`);
+  themeLog.warn(`Theme CSS not applied, theme system not initialized yet: ${name}`);
   return Promise.resolve();
 };
 
@@ -280,7 +280,7 @@ export function injectThemeCss(contents: WebContents): Promise<void> {
 
 /**
  * Bring the theme system to life against a window: document tracking, the real
- * applyTheme implementation, re-application on a system colour-scheme change,
+ * applyTheme implementation, re-application on a system color-scheme change,
  * and the custom.css watcher. Call once.
  */
 export function initThemeCSS(win: BrowserWindow): void {
@@ -366,7 +366,7 @@ function initCustomFilesWatcher(win: BrowserWindow): void {
       disableCustomCaches();
     });
   } catch (error) {
-    themeLog.warn('Failed to initialise custom theme watcher', error);
+    themeLog.warn('Failed to initialize custom theme watcher', error);
     disableCustomCaches();
   }
 
@@ -389,7 +389,7 @@ function initCustomFilesWatcher(win: BrowserWindow): void {
  *
  * The clear is queued rather than written straight to the field, because the field
  * belongs to the chain: an insert already in flight records its own key when it
- * resolves, and a raw write made before that would be overwritten by it. Queueing
+ * resolves, and a raw write made before that would be overwritten by it. Queuing
  * cannot lose the clear either. Work dropped for a stale generation clears the key
  * on its way out, so both paths through the queue leave nothing tracked, and FIFO
  * order puts this ahead of the next document's own injection, which is queued from

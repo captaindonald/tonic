@@ -149,7 +149,7 @@ describe('Config store type assertions', () => {
   });
 });
 
-describe('Config store runtime behaviour', () => {
+describe('Config store runtime behavior', () => {
   // The electron-conf mock backs every Conf instance with one module-level map
   // and exposes it as a static for seeding. Shared process-wide within this file.
   const store = (Conf as unknown as { _data: Map<string, unknown> })._data;

@@ -63,11 +63,11 @@ function createMusicKit(
     ...overrides,
   };
   if (volumeThrows) {
-    // Models a getter throwing while MusicKit re-initialises. The eager volume
+    // Models a getter throwing while MusicKit re-initializes. The eager volume
     // read inside attachToInstance() is the most likely thrower, so this drives
     // the part-attached path the marker and attachSafely() exist to contain.
     Object.defineProperty(instance, 'volume', {
-      get() { throw new Error('volume unavailable during re-initialisation'); },
+      get() { throw new Error('volume unavailable during re-initialization'); },
       configurable: true,
     });
   }
@@ -138,7 +138,7 @@ function createHarness({
     window,
   });
 
-  // MusicKit can be present but mid-initialisation when the script is injected,
+  // MusicKit can be present but mid-initialization when the script is injected,
   // so getInstance() throws until it settles. Clearing the flag after the
   // injection run models it settling before the 500ms poll first fires.
   let getInstanceThrows = musicKitThrowsAtInjection;
@@ -147,7 +147,7 @@ function createHarness({
   let liveInstance = musicKit;
   const musicKitApi = {
     getInstance: () => {
-      if (getInstanceThrows) throw new Error('MusicKit is re-initialising');
+      if (getInstanceThrows) throw new Error('MusicKit is re-initializing');
       return liveInstance;
     },
     PlaybackStates: { playing: 2 },
@@ -424,7 +424,7 @@ describe('musicKitHook', () => {
     expect(musicKit.volume).toBe(1);
   });
 
-  it('rounds away the binary floating point artefact of a step', () => {
+  it('rounds away the binary floating point artifact of a step', () => {
     // 0.7 - 0.05 is 0.6499999999999999, which a volume readout would show as
     // 64% and MPRIS would report unrounded.
     const { dispatchWheel, musicKit } = createHarness({

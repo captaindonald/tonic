@@ -24,7 +24,7 @@ const ITMS_ROUTE_PATHS: Record<ItmsRouteToken, string> = {
 
 function appendLanguage(url: string, language: string | null | undefined): string {
   // No language means the URL is returned untouched; a URL round trip would
-  // normalise it and the callers expect the string they passed in.
+  // normalize it and the callers expect the string they passed in.
   if (language == null) {
     return url;
   }

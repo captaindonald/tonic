@@ -112,7 +112,7 @@
    * written from JavaScript.
    *
    * @param {HTMLButtonElement} button - Button to paint
-   * @param {string} color - Colour for the button and the icon stroke
+   * @param {string} color - Color for the button and the icon stroke
    * @param {string} opacity - Button opacity
    * @returns {void}
    */

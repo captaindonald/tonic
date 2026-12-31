@@ -160,19 +160,19 @@ const NO_TRACK = '/org/mpris/MediaPlayer2/TrackList/NoTrack';
 
 // `mpris:trackid` is a D-Bus object path ('o'), whose elements accept only
 // [A-Za-z0-9_]. An Apple identifier carrying anything else fails to marshal.
-function sanitiseTrackId(trackId: string): string {
+function sanitizeTrackId(trackId: string): string {
   return trackId.replace(/[^A-Za-z0-9_]/g, '_');
 }
 
 function buildTrackId(rawId: string): string {
   const appName = app.getName().toLowerCase();
-  return `/org/${appName}/track/${sanitiseTrackId(rawId)}`;
+  return `/org/${appName}/track/${sanitizeTrackId(rawId)}`;
 }
 
 function buildMetadata(payload: NowPlayingPayload): Record<string, InstanceType<typeof Variant>> {
   const trackId = buildTrackId(payload.trackId ?? 'unknown');
   // MusicKit leaves `attributes.url` unset on a library item, so `xesam:url`
-  // comes from getShareUrl(), which rebuilds the link from the catalogue id.
+  // comes from getShareUrl(), which rebuilds the link from the catalog id.
   // Radio and Classical playParams carry no such id, so it returns undefined
   // there and the key is left out.
   const trackUrl = getShareUrl(payload);
@@ -337,7 +337,7 @@ class MediaPlayer2Player extends Interface {
   /**
    * Publishes the new track, or an empty metadata set when playback has nothing
    * loaded. Either way the playhead goes back to zero and `Seeked(0)` is
-   * signalled: `Position` is barred from `PropertiesChanged`, so the signal is
+   * signaled: `Position` is barred from `PropertiesChanged`, so the signal is
    * the only way a client learns the playhead has moved without it asking.
    */
   updateNowPlaying(payload: NowPlayingPayload | null): void {
@@ -798,7 +798,7 @@ export function init(ctx: IntegrationContext): void {
   const { player, getMainWindow } = ctx;
   if (!getMainWindow) throw new Error('MPRIS requires getMainWindow');
 
-  mprisLog.info('MPRIS module initialised');
+  mprisLog.info('MPRIS module initialized');
 
   const rootIface = new MediaPlayer2(getMainWindow);
   const playerIface = new MediaPlayer2Player(getMainWindow);

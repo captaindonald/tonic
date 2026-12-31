@@ -103,7 +103,7 @@ jobs:
           results='${{ toJSON(needs.*.result) }}'
           echo "Job results: ${results}"
           if echo "${results}" | jq -e 'any(. == "failure" or . == "cancelled" or . == "skipped")' > /dev/null 2>&1; then
-            echo "One or more jobs failed, were cancelled, or were skipped"
+            echo "One or more jobs failed, were canceled, or were skipped"
             exit 1
           fi
           echo "All jobs passed"

@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { transformItmsUrl, extractItmsUrlFromArgv, type ItmsRouteToken } from '../src/itms';
 
 describe('transformItmsUrl', () => {
-  it('rebuilds catalogue album URL as https and strips app=music', () => {
+  it('rebuilds catalog album URL as https and strips app=music', () => {
     const result = transformItmsUrl('itms://music.apple.com/gb/album/foo/123?app=music');
     expect(result).toEqual({ kind: 'url', url: 'https://music.apple.com/gb/album/foo/123' });
   });

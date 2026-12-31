@@ -20,7 +20,7 @@ let lastAdvanceTime = 0;
 let durationMs = 0;
 let checkTimer: ReturnType<typeof setInterval> | null = null;
 let skipAttempts = 0;
-let initialised = false;
+let initialized = false;
 
 function startTimer(getWin: () => BrowserWindow | null): void {
   if (checkTimer) return;
@@ -51,7 +51,7 @@ function checkForWedge(getWin: () => BrowserWindow | null): void {
 /**
  * Clear the skip count and stop the check timer. A reload and a service switch
  * must call this first: the timer otherwise survives the navigation and fires a
- * spurious skip-forward once the page has re-initialised.
+ * spurious skip-forward once the page has re-initialized.
  */
 export function reset(): void {
   skipAttempts = 0;
@@ -69,11 +69,11 @@ export function init(ctx: IntegrationContext): void {
   // timer already exists, and the duplicated writes to lastAdvanceTime and
   // skipAttempts happen to be idempotent. The caller guards its own re-entry;
   // this guard means the module does not depend on it.
-  if (initialised) {
-    wedgeLog.warn('wedge detector already initialised, ignoring repeat init');
+  if (initialized) {
+    wedgeLog.warn('wedge detector already initialized, ignoring repeat init');
     return;
   }
-  initialised = true;
+  initialized = true;
 
   playerRef = player;
 
@@ -117,5 +117,5 @@ export function init(ctx: IntegrationContext): void {
     player.removeListener('playbackTimeDidChange', onPlaybackTimeDidChange);
   });
 
-  wedgeLog.info('wedge detector initialised');
+  wedgeLog.info('wedge detector initialized');
 }

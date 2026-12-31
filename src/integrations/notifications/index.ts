@@ -84,7 +84,7 @@ export function init(ctx: IntegrationContext): void {
   const { player, getMainWindow } = ctx;
   const getWin = getMainWindow ?? (() => null);
 
-  notifLog.info('notification module initialised');
+  notifLog.info('notification module initialized');
   notifLog.info('notifications enabled:', getNotificationsEnabled());
 
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;

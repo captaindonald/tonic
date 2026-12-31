@@ -12,8 +12,8 @@
 // one exception. Why a rule exists goes in a TypeScript comment outside the
 // literals, like this one.
 
-/** The 12 semantic colour slots a palette fills for one colour scheme. */
-export interface SchemeColours {
+/** The 12 semantic color slots a palette fills for one color scheme. */
+export interface SchemeColors {
   /** Page background */
   base: string;
   /** Opaque shelf, player, and material backgrounds (darker than base) */
@@ -32,20 +32,20 @@ export interface SchemeColours {
   text: string;
   /** Secondary text */
   subtext1: string;
-  /** Emphasised secondary text */
+  /** Emphasized secondary text */
   subtext0: string;
-  /** Key colour: brand, selection, scrubber fill, platter buttons */
+  /** Key color: brand, selection, scrubber fill, platter buttons */
   accent: string;
   /** Accent rollover and pressed states */
   accentHover: string;
 }
 
-/** A theme: registry name, tray label, and one palette per colour scheme. */
+/** A theme: registry name, tray label, and one palette per color scheme. */
 export interface ThemeDefinition {
   name: string;
   label: string;
-  dark: SchemeColours;
-  light: SchemeColours;
+  dark: SchemeColors;
+  light: SchemeColors;
 }
 
 function rgbTriplet(hex: string): string {
@@ -85,7 +85,7 @@ function rgbaSpaced(hex: string, alpha: number): string {
 // Chromium ignores that pseudo-element on any element carrying a non-auto
 // scrollbar-color, and the block sets one on every element; Sidra runs
 // Chromium 144, so such rules could never apply.
-function schemeBlock(c: SchemeColours): string {
+function schemeBlock(c: SchemeColors): string {
   const playerBG = rgba(c.mantle, 0.88);
   return `  :root {
     /* Background & Structure */
@@ -220,13 +220,13 @@ function schemeBlock(c: SchemeColours): string {
 }
 
 /**
- * Renders the whole override stylesheet for a theme, both colour-scheme variants
+ * Renders the whole override stylesheet for a theme, both color-scheme variants
  * included. Everything inside the returned literal, comments as well as rules,
  * ships to the renderer, so keep rationale in the source and out of the output.
  *
  * The trailing .button.primary button.click-action rule is here because Apple
  * hardcodes background-color: rgb(214, 0, 23) on that button and never reads
- * --keyColor there, so an accent-coloured button needs the direct override.
+ * --keyColor there, so an accent-colored button needs the direct override.
  */
 export function buildThemeCss(theme: ThemeDefinition): string {
   return `/*
@@ -243,7 +243,7 @@ ${schemeBlock(theme.dark)}
 ${schemeBlock(theme.light)}
 }
 
-/* Accent-coloured buttons */
+/* Accent-colored buttons */
 .button.primary button.click-action {
   background-color: var(--keyColor) !important;
 }

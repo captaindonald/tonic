@@ -864,7 +864,7 @@ export function startAuth(onComplete?: () => void): void {
       url.searchParams.set('api_key', API_KEY);
       url.searchParams.set('token', token);
       openInBrowser(url);
-      lastfmLog.info('waiting for browser authorisation');
+      lastfmLog.info('waiting for browser authorization');
       pollForSession(token, Date.now(), generation, onComplete);
     })
     .catch((err: Error) => {
@@ -884,7 +884,7 @@ function pollForSession(token: string, startedAt: number, generation: number, on
   if (generation !== authGeneration) return;
   const remainingMs = AUTH_POLL_TIMEOUT_MS - (Date.now() - startedAt);
   if (remainingMs <= 0) {
-    failAuth('authorisation timed out', onComplete);
+    failAuth('authorization timed out', onComplete);
     return;
   }
 
@@ -904,12 +904,12 @@ function pollForSession(token: string, startedAt: number, generation: number, on
         onComplete?.();
         return;
       }
-      throw new Error('session not yet authorised');
+      throw new Error('session not yet authorized');
     })
     .catch(() => {
       if (generation !== authGeneration) return;
       if (Date.now() - startedAt >= AUTH_POLL_TIMEOUT_MS) {
-        failAuth('authorisation timed out', onComplete);
+        failAuth('authorization timed out', onComplete);
         return;
       }
       const delay = Math.min(AUTH_POLL_INTERVAL_MS, AUTH_POLL_TIMEOUT_MS - (Date.now() - startedAt));
@@ -946,7 +946,7 @@ export function disconnect(): void {
 export function init(ctx: IntegrationContext): void {
   playerRef = ctx.player;
   getWindow = ctx.getMainWindow ?? (() => null);
-  lastfmLog.info('Last.fm module initialised');
+  lastfmLog.info('Last.fm module initialized');
   if (!isConfigured()) {
     lastfmLog.info('no API credentials configured; scrobbling is inert until set');
   }

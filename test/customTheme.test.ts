@@ -36,7 +36,7 @@ describe('parseCustomTheme', () => {
     expect(result.theme.light).toEqual(result.theme.dark);
   });
 
-  it('lowercases hex colours', () => {
+  it('lowercases hex colors', () => {
     const result = parseCustomTheme(JSON.stringify({ dark: { ...DARK, accent: '#F38BA8' } }));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -81,15 +81,15 @@ describe('parseCustomTheme', () => {
     });
   });
 
-  it('rejects a non-hex colour', () => {
+  it('rejects a non-hex color', () => {
     expect(parseCustomTheme(JSON.stringify({ dark: { ...DARK, accent: 'red' } })).ok).toBe(false);
   });
 
-  it('rejects a three-digit hex colour', () => {
+  it('rejects a three-digit hex color', () => {
     expect(parseCustomTheme(JSON.stringify({ dark: { ...DARK, base: '#fff' } })).ok).toBe(false);
   });
 
-  it('rejects a non-string colour', () => {
+  it('rejects a non-string color', () => {
     expect(parseCustomTheme(JSON.stringify({ dark: { ...DARK, base: 123 } })).ok).toBe(false);
   });
 

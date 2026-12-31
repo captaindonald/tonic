@@ -121,7 +121,7 @@ vi.mock('../src/paths', () => ({
 }));
 
 import { BrowserWindow, Menu, Tray, nativeImage, nativeTheme } from 'electron';
-import { truncateMenuLabel, sanitiseLinuxLabel, cancelTrayRebuild, createTray, getMenuIcon, updateNowPlayingState, updateTrayTooltip, rebuildTrayMenu, initTrayStateManager, setGetMainWindowCallback, setSwitchServiceCallback } from '../src/tray';
+import { truncateMenuLabel, sanitizeLinuxLabel, cancelTrayRebuild, createTray, getMenuIcon, updateNowPlayingState, updateTrayTooltip, rebuildTrayMenu, initTrayStateManager, setGetMainWindowCallback, setSwitchServiceCallback } from '../src/tray';
 import { getCloseToTrayEnabled, getVisualizerStripEnabled, getVisualizerStyle, setTheme, getMusicService, setMusicService, getClassicalStartPage, getLastfmEnabled, setLastfmEnabled, getLastfmSessionKey, getLastfmUsername } from '../src/config';
 import { downloadArtwork } from '../src/artwork';
 import { openVisualizer, setVisualizerFullWindowStyle, setVisualizerStrip } from '../src/visualizer';
@@ -200,21 +200,21 @@ describe('truncateMenuLabel', () => {
   });
 });
 
-describe('sanitiseLinuxLabel', () => {
+describe('sanitizeLinuxLabel', () => {
   it('replaces & with fullwidth ampersand', () => {
-    expect(sanitiseLinuxLabel('Paul McCartney & Wings')).toBe('Paul McCartney \uFF06 Wings');
+    expect(sanitizeLinuxLabel('Paul McCartney & Wings')).toBe('Paul McCartney \uFF06 Wings');
   });
 
   it('replaces multiple ampersands', () => {
-    expect(sanitiseLinuxLabel('A & B & C')).toBe('A \uFF06 B \uFF06 C');
+    expect(sanitizeLinuxLabel('A & B & C')).toBe('A \uFF06 B \uFF06 C');
   });
 
   it('leaves text without ampersands unchanged', () => {
-    expect(sanitiseLinuxLabel('No ampersands here')).toBe('No ampersands here');
+    expect(sanitizeLinuxLabel('No ampersands here')).toBe('No ampersands here');
   });
 
   it('handles empty string', () => {
-    expect(sanitiseLinuxLabel('')).toBe('');
+    expect(sanitizeLinuxLabel('')).toBe('');
   });
 });
 

@@ -113,7 +113,7 @@ async function loadLastfm(): Promise<typeof import('../src/integrations/lastfm')
 }
 
 /**
- * The boot every behavioural test needs: a fresh copy of the integration with
+ * The boot every behavioral test needs: a fresh copy of the integration with
  * credentials present, wired to a fresh player.
  */
 async function startIntegration(): Promise<{
@@ -552,7 +552,7 @@ describe('revoked session', () => {
 
     // The user reconnects the same account and Last.fm returns the key it
     // issued before: a session key belongs to the account, not to the
-    // authorisation, so re-approving Sidra hands the same one back.
+    // authorization, so re-approving Sidra hands the same one back.
     respondToAuth(() => new Response(JSON.stringify({ session: { key: 'session-key', name: 'wimpy' } })));
     session.enabled = true;
     lastfm.startAuth();
@@ -860,7 +860,7 @@ describe('queued scrobbles', () => {
     queue.pending = [{ artist: 'New Order', track: 'Ceremony', timestamp: 1_700_000_000 }];
 
     const { player } = await startIntegration();
-    // 10: invalid API key. That is Sidra's own credential, not a judgement on
+    // 10: invalid API key. That is Sidra's own credential, not a judgment on
     // these plays, and Last.fm can restore it server-side.
     refuseScrobbles(10);
 
@@ -1553,7 +1553,7 @@ describe('authentication', () => {
   it('stops polling for a session once the account is disconnected', async () => {
     const lastfm = await loadLastfm();
     noSession();
-    // 14: the token is not yet authorised, which is every poll until the user
+    // 14: the token is not yet authorized, which is every poll until the user
     // approves it, so the flow keeps polling.
     respondToAuth(() => apiError(14));
 

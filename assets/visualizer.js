@@ -54,7 +54,7 @@
   /** @type {AudioContext | null} */
   var ctx = null;
   /** @type {AnalyserNode | null} */
-  var analyser = null;
+  var analyzer = null;
   /** @type {DelayNode | null} */
   var delay = null;
   /** @type {Float32Array | null} */
@@ -96,23 +96,23 @@
 
   function createContext() {
     // sinkId 'none' renders the graph without an output device, so the
-    // analyser adds no second stream to PipeWire. Chromium has supported it
+    // analyzer adds no second stream to PipeWire. Chromium has supported it
     // since 110; the fallback keeps the visualizer working without it.
     try {
       ctx = new AudioContext({ sinkId: { type: 'none' } });
     } catch (e) {
       ctx = new AudioContext();
     }
-    // Every view reads the analyser, so delaying its input holds the strip,
+    // Every view reads the analyzer, so delaying its input holds the strip,
     // the spectrum and Retro 3D back together, until they land with the sound
     // instead of ahead of it (see VISUALIZER_DELAY_DEFAULT_MS).
     delay = ctx.createDelay(DELAY_MAX_MS / 1000);
     delay.delayTime.value = state.delayMs / 1000;
-    analyser = ctx.createAnalyser();
-    delay.connect(analyser);
-    analyser.fftSize = 8192;
-    analyser.smoothingTimeConstant = 0.55;
-    spectrum = new Float32Array(analyser.frequencyBinCount);
+    analyzer = ctx.createAnalyser();
+    delay.connect(analyzer);
+    analyzer.fftSize = 8192;
+    analyzer.smoothingTimeConstant = 0.55;
+    spectrum = new Float32Array(analyzer.frequencyBinCount);
     bandCache = {};
   }
 
@@ -138,14 +138,14 @@
   }
 
   /**
-   * Bind the analyser to whatever is playing now. MusicKit swaps the media
+   * Bind the analyzer to whatever is playing now. MusicKit swaps the media
    * element's source on every track change, and Chromium answers by appending
    * a new track to the captured stream while the old one stays `live` and in
    * the stream but carries no more audio (confirmed over CDP). So the newest
    * track is the one to read, and the stale ones are stopped and dropped, or a
    * long session would hold one per song played.
    *
-   * @returns {boolean} true when the analyser has a live input
+   * @returns {boolean} true when the analyzer has a live input
    */
   function ensureInput() {
     var el = playingElement();
@@ -180,12 +180,12 @@
    * A genuinely silent gap in a track costs one cheap re-capture per 1.5 s.
    */
   function checkForStaleInput() {
-    if (!analyser || !boundElement || boundElement.muted) {
+    if (!analyzer || !boundElement || boundElement.muted) {
       silentPolls = 0;
       return;
     }
     if (!probe) probe = new Float32Array(2048);
-    analyser.getFloatTimeDomainData(probe);
+    analyzer.getFloatTimeDomainData(probe);
     var peak = 0;
     for (var i = 0; i < probe.length; i++) {
       var v = probe[i] < 0 ? -probe[i] : probe[i];
@@ -220,17 +220,17 @@
   /** Log-spaced bands over MIN_HZ..MAX_HZ, as fractional FFT bin ranges. */
   function bandsFor(count) {
     if (bandCache[count]) return bandCache[count];
-    var binHz = ctx.sampleRate / analyser.fftSize;
+    var binHz = ctx.sampleRate / analyzer.fftSize;
     var bands = [];
     var ratio = Math.log(MAX_HZ / MIN_HZ);
     for (var i = 0; i < count; i++) {
       var f0 = MIN_HZ * Math.exp(ratio * i / count);
       var f1 = MIN_HZ * Math.exp(ratio * (i + 1) / count);
-      var centre = Math.sqrt(f0 * f1);
+      var center = Math.sqrt(f0 * f1);
       bands.push({
         lo: f0 / binHz,
         hi: f1 / binHz,
-        tilt: TILT_DB_PER_OCTAVE * Math.log2(centre / 1000),
+        tilt: TILT_DB_PER_OCTAVE * Math.log2(center / 1000),
       });
     }
     bandCache[count] = bands;
@@ -245,7 +245,7 @@
    * bins, and straight lines between them read as ramps.
    */
   function readBands(out) {
-    analyser.getFloatFrequencyData(spectrum);
+    analyzer.getFloatFrequencyData(spectrum);
     var bands = bandsFor(out.length);
     var last = spectrum.length - 1;
     for (var i = 0; i < out.length; i++) {
@@ -306,22 +306,22 @@
     return moving;
   }
 
-  // --- Colour ---------------------------------------------------------------
+  // --- Color ---------------------------------------------------------------
 
   /** @returns {string} the theme accent, read live so a theme switch follows */
-  function accentColour() {
+  function accentColor() {
     var v = getComputedStyle(document.documentElement).getPropertyValue('--keyColor').trim();
     return v || '#fa586a';
   }
 
-  /** @returns {{ id: string, title: string, subtitle: string, artwork: string, colours: string[] } | null} */
+  /** @returns {{ id: string, title: string, subtitle: string, artwork: string, colors: string[] } | null} */
   function nowPlaying() {
     var mk = window.MusicKit && window.MusicKit.getInstance && window.MusicKit.getInstance();
     var item = mk && mk.nowPlayingItem;
     if (!item) return null;
     var a = item.attributes || {};
     var art = a.artwork || {};
-    var colours = [art.textColor1, art.textColor2, art.textColor3]
+    var colors = [art.textColor1, art.textColor2, art.textColor3]
       .filter(function (c) { return typeof c === 'string' && /^[0-9a-f]{6}$/i.test(c); })
       .map(function (c) { return '#' + c; });
     var subtitle = [a.artistName, a.albumName].filter(Boolean).join(' — ');
@@ -330,7 +330,7 @@
       title: a.name || '',
       subtitle: subtitle,
       artwork: typeof art.url === 'string' ? art.url.replace('{w}', '1200').replace('{h}', '1200') : '',
-      colours: colours,
+      colors: colors,
     };
   }
 
@@ -413,7 +413,7 @@
     var g = stripCanvas.getContext('2d');
     g.clearRect(0, 0, w, h);
     g.globalAlpha = 0.32;
-    g.fillStyle = accentColour();
+    g.fillStyle = accentColor();
     var barW = (w - gap * (count - 1)) / count;
     for (var i = 0; i < count; i++) {
       var bh = stripMeter.level[i] * h;
@@ -502,7 +502,7 @@
   var infoTimer = 0;
   var INFO_MS = 6000;
   var overlayTrackId = '';
-  var overlayColours = [];
+  var overlayColors = [];
   var cursorTimer = 0;
   // The full-window spectrum gets one bar per BAR_PITCH_PX of width, so a
   // 5120 px ultrawide resolves about 190 bands where a laptop shows 72.
@@ -755,7 +755,7 @@
     overlay.infoTitle.textContent = np ? np.title : '';
     overlay.infoSubtitle.textContent = np ? np.subtitle : '';
     showInfoBriefly();
-    overlayColours = np ? np.colours : [];
+    overlayColors = np ? np.colors : [];
     if (np && np.artwork) {
       overlay.art.src = np.artwork;
       overlay.art.style.visibility = 'visible';
@@ -809,8 +809,8 @@
     stepMeter(retroMeter, live, dt, now);
     var wave = null;
     if (live) {
-      if (!waveform || waveform.length !== analyser.fftSize) waveform = new Float32Array(analyser.fftSize);
-      analyser.getFloatTimeDomainData(waveform);
+      if (!waveform || waveform.length !== analyzer.fftSize) waveform = new Float32Array(analyzer.fftSize);
+      analyzer.getFloatTimeDomainData(waveform);
       wave = waveform;
     }
     retro.frame({
@@ -842,8 +842,8 @@
     var gap = Math.max(2 * dpr, (w / bars) * 0.28);
     var barW = (w - gap * (bars - 1)) / bars;
 
-    var c0 = overlayColours[0] || accentColour();
-    var c1 = overlayColours[1] || overlayColours[0] || '#ffffff';
+    var c0 = overlayColors[0] || accentColor();
+    var c1 = overlayColors[1] || overlayColors[0] || '#ffffff';
     var grad = g.createLinearGradient(0, base - maxH, 0, base);
     grad.addColorStop(0, c0);
     grad.addColorStop(1, c1);
@@ -865,7 +865,7 @@
         g.fillRect(x, py, barW, 2.5 * dpr);
       }
     }
-    // Fade the reflection out towards the bottom edge.
+    // Fade the reflection out toward the bottom edge.
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'destination-out';
     var fade = g.createLinearGradient(0, base, 0, h);
