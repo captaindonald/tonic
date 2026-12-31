@@ -46,3 +46,8 @@ To release a version:
    git tag -a X.Y.Z -m "vX.Y.Z"
    git push origin X.Y.Z
    ```
+6. Publish the tag as a release, with the changelog entry as its text and without files. Until then, GitHub shows the previous version as the latest. In the text, links to files in this repository need their full address.
+
+   ```bash
+   gh release create X.Y.Z -R captaindonald/tonic --verify-tag --title X.Y.Z --notes-file notes.md
+   ```
